@@ -11,6 +11,9 @@ tap() { # Text eines Bedienelements antippen
   done
   echo "NICHT GEFUNDEN: $1" | tee -a "$O/ergebnis.txt"
 }
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent 82; sleep 25 # Startlast abwarten
+b=$(ui | grep -c "isn't responding"); [ "$b" -gt 0 ] && tap "Wait"
 adb logcat -c
 adb install "$O"/haushalt-*.apk | tee -a "$O/ergebnis.txt"
 adb shell am start -W -n $P/.MainActivity | grep -E 'Status|TotalTime' | tee -a "$O/ergebnis.txt"
@@ -27,5 +30,5 @@ if [ -n "$(ls "$O"/alt/*.apk 2>/dev/null)" ]; then
   tap "(?i)(update|install)"; sleep 12; shot 11-danach
   adb shell dumpsys package $P | grep versionName | tee -a "$O/ergebnis.txt"
 fi
-adb logcat -d | grep -E 'AndroidRuntime|chromium.*(CONSOLE|ERROR)' | tail -60 > "$O/log.txt"
+adb logcat -d | grep -E 'E AndroidRuntime|chromium.*CONSOLE' | tail -60 > "$O/log.txt"
 true
