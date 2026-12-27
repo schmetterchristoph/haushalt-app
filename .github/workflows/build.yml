@@ -2,7 +2,7 @@ name: App bauen
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', '.github/workflows/emulator.yml', 'tools/emulator.sh', 'tools/publish.sh']
   workflow_dispatch:
 permissions:
   contents: write
