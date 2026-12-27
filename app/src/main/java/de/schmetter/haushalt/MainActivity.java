@@ -14,8 +14,10 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.Base64;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -88,6 +90,14 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (HOST.equals(r.getUrl().getHost())) return false;
                 open(r.getUrl());
+                return true;
+            }
+
+            // Ohne das beendet Android die ganze App, wenn der WebView-Prozess stirbt. Gespeichert ist da schon alles.
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                Log.e("Haushalt", "WebView-Prozess beendet, Absturz: " + d.didCrash());
+                recreate();
                 return true;
             }
         });

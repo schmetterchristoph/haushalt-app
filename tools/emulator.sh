@@ -30,5 +30,5 @@ if [ -n "$(ls "$O"/alt/*.apk 2>/dev/null)" ]; then
   tap "(?i)(update|install)"; sleep 12; shot 11-danach
   adb shell dumpsys package $P | grep versionName | tee -a "$O/ergebnis.txt"
 fi
-adb logcat -d | grep -E 'E AndroidRuntime|chromium.*CONSOLE' | tail -60 > "$O/log.txt"
+adb logcat -d | grep -E 'E AndroidRuntime|chromium.*(CONSOLE|FATAL)|Fatal signal|DEBUG   :|Haushalt|lowmemory|(ActivityManager|ActivityTaskManager|WindowManager).*(haushalt|webview|ANR)' | tail -250 > "$O/log.txt"
 true
