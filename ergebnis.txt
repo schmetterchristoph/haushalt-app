@@ -1,0 +1,12 @@
+Performing Streamed Install
+Success
+Status: ok
+TotalTime: 3671
+NICHT GEFUNDEN: Von Hand eintragen
+NICHT GEFUNDEN: Speichern
+NICHT GEFUNDEN: Kontoauszug einlesen
+NICHT GEFUNDEN: auszug.pdf
+NICHT GEFUNDEN: Übernehmen
+NICHT GEFUNDEN: Jetzt aktualisieren
+NICHT GEFUNDEN: (?i)(update|install)
+    versionName=1.0.2
