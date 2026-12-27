@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
         File f = apk(), part = new File(f.getPath() + ".part");
         try {
             URL u = new URL(url);
-            if (!"https".equals(u.getProtocol()) || !"github.com".equals(u.getHost())) throw new IOException("Adresse");
+            if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
             f.getParentFile().mkdirs();
             f.delete();
             HttpURLConnection c = (HttpURLConnection) u.openConnection();

@@ -6,6 +6,12 @@ Android-App für die gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelaus
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.
 
-Jeder Push auf `main` baut eine APK ohne Signatur. Signiert und als Release `v1.0.<Build>` veröffentlicht wird sie außerhalb, damit der Schlüssel nie im öffentlichen Repository liegt. Die App meldet das neue Release und installiert es per Knopf.
+## Veröffentlichen
+
+1. Ein Push auf `main` testet, baut eine APK ohne Signatur und legt sie im Zweig `build` ab.
+2. `SIGNATUR=<Ordner mit signatur.jks und signatur-passwort.txt> tools/publish.sh "Was ist neu"` signiert sie und legt sie mit `version.json` im Zweig `apk` ab.
+3. Die App liest `version.json`, zeigt das Update an und installiert es per Knopf.
+
+Der Signierschlüssel liegt nie in diesem öffentlichen Repository. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
 
 Gemeinsame Daten liegen verschlüsselt (AES-256-GCM) in einem separaten privaten Repository. In diesem Repository stehen keine persönlichen Daten.

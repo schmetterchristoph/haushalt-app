@@ -76,10 +76,11 @@ export async function sync(cfg, getLocal, apply) {
   throw new SyncError('http', 'Der Abgleich ist gerade nicht möglich.');
 }
 
+// Der Zweig "apk" enthält die veröffentlichte App und version.json.
 export async function latestRelease(repo) {
-  const r = await fetch(`${API}/repos/${repo}/releases/latest`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+  const base = `https://raw.githubusercontent.com/${repo}/apk/`, r = await fetch(base + 'version.json', { cache: 'no-store' });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const j = await r.json(), code = +(/(\d+)$/.exec(j.tag_name)?.[1] || 0), apk = j.assets.find(a => a.name.endsWith('.apk'));
-  return apk && code ? { code, name: j.tag_name.replace(/^v/, ''), url: apk.browser_download_url, notes: j.body || '' } : null;
+  const j = await r.json();
+  return Number.isInteger(j.code) && /^[\w.-]+\.apk$/.test(j.file) ? { code: j.code, name: String(j.name), url: base + j.file, notes: String(j.notes || '') } : null;
 }

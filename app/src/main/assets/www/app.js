@@ -64,7 +64,7 @@ window.onNative = (type, d) => {
   if (type === 'shared') takeShared();
   if (type === 'toast') toast(d);
 };
-const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2><div class="s">Eure Daten bleiben erhalten.</div>${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
+const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">Eure Daten bleiben erhalten.</div>${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
 let tab = 'home', month = today().slice(0, 7), pickM = 0;
