@@ -169,7 +169,7 @@ function drawEntry() {
 <label class="f">Bezeichnung<input id="e-name" autocomplete="off" placeholder="${E.dir === 'in' ? 'z. B. Gehalt' : E.iv ? 'z. B. Miete' : 'z. B. Wocheneinkauf'}" value="${esc(E.name)}"></label>
 ${E.dir === 'in' ? '' : `<label class="f">Kategorie<select id="e-cat">${Object.entries(C.CATS).filter(([k]) => k !== 'einnahmen').map(([k, [l, i]]) => `<option value="${k}" ${k === E.cat ? 'selected' : ''}>${i} ${l}</option>`).join('')}</select></label>`}
 <label class="f">${E.iv ? 'Eine Zahlung am' : 'Datum'}<input id="e-date" type="date" value="${esc(E.date)}" ${dis}></label>
-<button class="btn" data-a="save">Speichern</button>${E.rec ? '<button class="btn bad" data-a="delete">Löschen</button>' : ''}`);
+<div class="stick"><button class="btn" data-a="save">Speichern</button></div>${E.rec ? '<button class="btn bad" data-a="delete">Löschen</button>' : ''}`);
 }
 function readEntry() { E.amount = $('#e-amt').value; E.name = $('#e-name').value; E.date = $('#e-date').value; if ($('#e-cat')) E.cat = $('#e-cat').value; }
 function saveEntry() {
