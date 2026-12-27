@@ -1,0 +1,6 @@
+node_modules
+haushalt.apk
+build
+.gradle
+local.properties
+*.jks
