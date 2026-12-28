@@ -1,1 +1,1 @@
-{"code": 12, "name": "1.0.12", "file": "haushalt-1.0.12.apk", "notes": "Posten ohne Haken bei „Wofür, pro Monat“ bleiben jetzt mit Betrag stehen und zählen oben in der Übersicht nicht mit."}
+{"code": 13, "name": "1.0.13", "file": "haushalt-1.0.13.apk", "notes": "Zwei gleiche Einkäufe am selben Tag zählen jetzt beide, auch wenn sie aus zwei Auszügen kommen. Ist unklar, ob es eine Buchung schon gibt, fragt die App nach."}
