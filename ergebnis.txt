@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+Status: ok
+TotalTime: 3343
+NICHT GEFUNDEN: Übernehmen
+Performing Streamed Install
+Success
+    versionName=1.0.9
