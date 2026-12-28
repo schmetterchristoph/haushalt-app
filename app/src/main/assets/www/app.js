@@ -61,12 +61,17 @@ async function checkUpdate(loud) {
   } catch (e) { if (loud) toast('Update-Prüfung nicht möglich. Bist du online?'); }
 }
 const version = () => (N ? { code: N.versionCode(), name: N.versionName() } : { code: 1, name: '1.0.1' });
+function greetUpdate() {
+  const now = version(), before = +localStorage.getItem('version') || now.code;
+  localStorage.setItem('version', now.code);
+  if (now.code > before) toast(`Aktualisiert auf Version ${now.name}.`);
+}
 window.onNative = (type, d) => {
-  if (type === 'update') { updState = d.state === 'progress' ? d : null; if (d.state === 'error') toast(d.msg); if (tab === 'home' && !$('#layer').firstChild) { const p = $('.update progress'); p && updState ? p.value = d.pct : render(); } }
+  if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.state === 'error') toast(d.msg); if ((tab === 'home' || tab === 'more') && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
   if (type === 'toast') toast(d);
 };
-const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">Eure Daten bleiben erhalten.</div>${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
+const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
 let tab = 'home', month = today().slice(0, 7), pickM = 0;
@@ -324,7 +329,7 @@ const A = {
   unlink: () => confirmSheet('Verbindung trennen?', 'Die Daten bleiben auf diesem Handy, neue Einträge kommen aber nicht mehr beim anderen an.', 'Trennen', () => { delete S.cfg.sync; syncErr = null; persist(); closeSheet(); }),
   backup: () => { const s = JSON.stringify({ haushalt: 1, recs: S.recs }), n = `haushalt-${today()}.json`; if (N) N.exportFile(n, s); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s])); a.download = n; a.click(); } },
   restore: () => chooseFile('*/*', async ([f]) => { try { const j = JSON.parse(await f.text()); if (!j.haushalt || typeof j.recs !== 'object') throw 0; S.recs = C.merge(S.recs, j.recs); persist(); queueSync(); render(); toast('Sicherung geladen.'); } catch { toast('Das ist keine Sicherung dieser App.'); } }),
-  chkupd: () => checkUpdate(true), update: () => { if (N) N.update(upd.url); else window.open(upd.url); },
+  chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
 };
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();
@@ -344,4 +349,4 @@ document.addEventListener('change', ev => {
   if (t.id === 'e-name' && !E.catSet && E.dir === 'out' && t.value) { const g = C.categorize(t.value, '', -1); if (g !== 'sonstiges') { E.cat = g; $('#e-cat').value = g; } }
 });
 
-render(); doSync(); checkUpdate(); takeShared();
+render(); doSync(); checkUpdate(); takeShared(); greetUpdate();

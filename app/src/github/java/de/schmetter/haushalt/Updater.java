@@ -1,14 +1,23 @@
 package de.schmetter.haushalt;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 
-import androidx.core.content.FileProvider;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,7 +25,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** GitHub-Fassung: lädt die neue APK aus dem Zweig "apk" und startet die Installation. */
+/** GitHub-Fassung: lädt die neue APK aus dem Zweig "apk" und installiert sie. Ab Android 12 geht das ohne Rückfrage. */
 class Updater {
     static final boolean ENABLED = true;
     static final int INSTALL = 3;
@@ -27,7 +36,7 @@ class Updater {
 
     private final Activity activity;
     private final Events events;
-    private volatile boolean downloading;
+    private volatile boolean busy;
 
     Updater(Activity a, Events e) {
         activity = a;
@@ -35,14 +44,24 @@ class Updater {
     }
 
     void start(String url) {
-        if (downloading) return;
-        downloading = true;
+        if (busy) return;
+        // Erst die Erlaubnis, dann laden: Android beendet die App beim Umschalten, deshalb die Adresse merken.
+        if (!activity.getPackageManager().canRequestPackageInstalls()) {
+            activity.getPreferences(Context.MODE_PRIVATE).edit().putString("update", url).commit();
+            activity.runOnUiThread(() -> activity.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName())), INSTALL));
+            return;
+        }
+        busy = true;
         events.on("progress", 0, "");
         new Thread(() -> download(url)).start();
     }
 
     void onPermissionResult() {
-        if (activity.getPackageManager().canRequestPackageInstalls()) install();
+        String url = activity.getPreferences(Context.MODE_PRIVATE).getString("update", null);
+        activity.getPreferences(Context.MODE_PRIVATE).edit().remove("update").apply();
+        if (url == null) return;
+        if (activity.getPackageManager().canRequestPackageInstalls()) start(url);
+        else events.on("error", 0, "Ohne die Erlaubnis „Aus dieser Quelle zulassen“ kann sich die App nicht aktualisieren.");
     }
 
     private File apk() {
@@ -75,23 +94,70 @@ class Updater {
             PackageInfo info = activity.getPackageManager().getPackageArchiveInfo(part.getPath(), 0);
             if (info == null || !activity.getPackageName().equals(info.packageName)) throw new IOException("Paket");
             if (!part.renameTo(f)) throw new IOException("Speicher");
-            events.on("done", 100, "");
-            activity.runOnUiThread(this::install);
         } catch (Exception e) {
+            Log.e("Haushalt", "Update laden", e);
             part.delete();
+            busy = false;
             events.on("error", 0, "Das Update konnte nicht geladen werden. Versuch es später noch einmal.");
-        } finally {
-            downloading = false;
+            return;
+        }
+        events.on("install", 100, "");
+        try {
+            Thread.sleep(2500); // Zeit zum Lesen, dass sich die App gleich schließt
+            install(f);
+        } catch (Exception e) {
+            Log.e("Haushalt", "Update installieren", e);
+            failed(PackageInstaller.STATUS_FAILURE);
         }
     }
 
-    private void install() {
-        if (!apk().exists()) return;
-        if (!activity.getPackageManager().canRequestPackageInstalls()) {
-            activity.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName())), INSTALL);
-            return;
+    private void install(File f) throws IOException {
+        PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
+        for (PackageInstaller.SessionInfo old : installer.getMySessions()) installer.abandonSession(old.getSessionId());
+        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        p.setAppPackageName(activity.getPackageName());
+        p.setSize(f.length());
+        if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+        int id = installer.createSession(p);
+        try (PackageInstaller.Session session = installer.openSession(id)) {
+            try (InputStream in = new FileInputStream(f); OutputStream o = session.openWrite("haushalt.apk", 0, f.length())) {
+                byte[] b = new byte[65536];
+                for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+                session.fsync(o);
+            }
+            Context app = activity.getApplicationContext();
+            String action = app.getPackageName() + ".INSTALL_" + id;
+            ContextCompat.registerReceiver(app, new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent i) {
+                    int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                    Log.i("Haushalt", "Installation: " + status + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+                    if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        // Knopf wieder freigeben, falls der Dialog ohne Antwort verschwindet.
+                        busy = false;
+                        events.on("confirm", 100, "");
+                        Intent ask = IntentCompat.getParcelableExtra(i, Intent.EXTRA_INTENT, Intent.class);
+                        if (ask != null) activity.startActivity(ask);
+                        return;
+                    }
+                    app.unregisterReceiver(this);
+                    if (status != PackageInstaller.STATUS_SUCCESS) failed(status);
+                }
+            }, new IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            session.commit(PendingIntent.getBroadcast(app, id, new Intent(action).setPackage(app.getPackageName()), flags).getIntentSender());
         }
-        Uri u = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", apk());
-        activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }
+
+    private void failed(int status) {
+        busy = false;
+        String msg;
+        switch (status) {
+            case PackageInstaller.STATUS_FAILURE_ABORTED: msg = "Das Update wurde abgebrochen."; break;
+            case PackageInstaller.STATUS_FAILURE_BLOCKED: msg = "Dein Handy blockiert die Installation. Schau in den Einstellungen nach „Automatische Sperre“ oder Play Protect."; break;
+            case PackageInstaller.STATUS_FAILURE_STORAGE: msg = "Für das Update ist zu wenig Speicher frei."; break;
+            default: msg = "Das Update konnte nicht installiert werden (Fehler " + status + ").";
+        }
+        events.on("error", 0, msg);
     }
 }

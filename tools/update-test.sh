@@ -1,0 +1,36 @@
+#!/bin/bash
+# Installiert die alte Testfassung wie aus dem Browser und aktualisiert sie über den Knopf in der App.
+O=$1; A=$2; P=de.schmetter.haushalt
+say() { echo "$*" | tee -a "$O/ergebnis.txt"; }
+shot() { adb exec-out screencap -p > "$O/$1.png"; }
+ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
+tap() { # Text eines Bedienelements antippen, $2 = Versuche
+  for _ in $(seq "${2:-6}"); do
+    b=$(ui | grep -oP "(text|content-desc)=\"($1)\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,\d+\]\"" | head -1 | grep -oP '\[\d+,\d+\]\[\d+,\d+\]' | tail -1 | tr '][,' '   ')
+    [ -n "$b" ] && { set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; return 0; }
+    sleep 2
+  done
+  say "nicht gefunden: $1"; return 1
+}
+version() { adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r'; }
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent 82; sleep 25
+adb logcat -c
+adb install -i com.android.chrome "$O/$A.apk"
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 20
+tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 1-alt
+say "vorher $(version)"
+tap "Jetzt aktualisieren"; sleep 3; shot 2-erlaubnis
+tap "Allow from this source"; sleep 2; shot 3-erlaubt
+adb shell input keyevent 4; sleep 4; shot 4-zurueck
+for i in $(seq 20); do [ "$(version)" = versionName=1.0.2 ] && break; [ $i = 3 ] && shot 5-laeuft; sleep 1; done
+say "nach Erlaubnis und Zurück: $(version)"
+if [ "$(version)" != versionName=1.0.2 ]; then
+  shot 6-dialog
+  tap "Update|UPDATE|Install|INSTALL" 2 && say "Dialog bestätigt"; sleep 8; say "nach Dialog: $(version)"
+fi
+shot 7-danach; say "vorne: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -d '\r')"
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 8-neu-geoeffnet
+ok="EINTRAG FEHLT"; for _ in 1 2 3 4 5; do ui | grep -q Lebensmittel && { ok="Eintrag erhalten"; break; }; sleep 2; done; say "$ok"
+adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|PackageInstaller|Background activity|(ActivityTaskManager|ActivityManager).*haushalt' | tail -150 > "$O/log.txt"
+[ "$(version)" = versionName=1.0.2 ]
