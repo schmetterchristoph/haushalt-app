@@ -112,3 +112,9 @@ test('Gleiche Einkäufe am selben Tag: zählen einzeln, doppelte Auszüge nicht'
   // Auszüge berühren sich nur mit einer einzigen Buchung
   assert.equal(N([bread, b('2026-12-05', 'REWE', -700)], one, 'i6').unsure.length, 1);
 });
+test('Einnahmen mit Datum: Konto, von Hand und regelmäßig, nichts doppelt', () => {
+  const recs = [{ ...T('g1', 'firma', 280000, 'einnahmen'), date: '2026-01-30' }, { ...T('g2', 'firma', 281000, 'einnahmen'), date: '2026-02-27' }, { ...T('u', 'sparkonto', 9900, 'umbuchung'), date: '2026-02-01' }, { ...T('x', 'markt', -500, 'einkauf'), date: '2026-02-01' },
+    { id: 'f1', k: 'fix', dir: 'in', key: 'firma', amount: 281000, interval: 1, last: '2026-02-27' }, { id: 'f2', k: 'fix', dir: 'in', amount: 25500, interval: 1, last: '2026-01-31' },
+    { ...T('k', 'familienkasse', 25500, 'einnahmen'), date: '2026-02-27' }, { id: 'f3', k: 'fix', dir: 'in', amount: 100, interval: 1, last: null }, { id: 'e', k: 'exp', dir: 'in', amount: 4000, date: '2026-03-02' }];
+  assert.deepEqual(C.received(recs, '2026-03-31').map(e => [e.date, e.id, !!e.plan]), [['2026-03-31', 'f2', true], ['2026-03-02', 'e', false], ['2026-02-27', 'g2', false], ['2026-02-27', 'k', false], ['2026-01-31', 'f2', true], ['2026-01-30', 'g1', false]]);
+});
