@@ -44,6 +44,8 @@ test('Summen, Wochen, keine Doppelzählung', () => {
   ];
   const t = C.totals(r, '2026-03-15');
   assert.equal(t.fixY, 52000 + 12000 + 60000); assert.equal(t.varM, 4000 + 10000); assert.equal(t.inY, 2412000); assert.equal(t.totalY, t.fixY + 168000);
+  const o = C.totals(r, '2026-03-15', { off: new Set(['kinder', 'lebensmittel']) });
+  assert.equal(o.fixY, 12000 + 60000); assert.equal(o.varM, 10000); assert.equal(o.totalY, 72000 + 120000); assert.equal(o.inY, t.inY); assert.deepEqual(o.cats, t.cats);
   assert.equal(C.forecast(r, '2026-03-15').find(m => m.month === '2027-02').extra, 12000);
   assert.equal(C.nextDue({ last: '2026-03-02', interval: 'w' }, '2026-03-15'), '2026-03-16');
 });

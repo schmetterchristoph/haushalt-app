@@ -540,11 +540,13 @@ export const oneOffIncome = (recs, opts) => singles(recs, 'in', opts);
 
 export const BIG = 50000; // Einzelposten ab 500 € werden auf 12 Monate verteilt statt hochgerechnet.
 
+// opts.off: Kategorien, die in den Summen fehlen, in cats aber stehen bleiben.
 export function totals(recs, today, opts) {
+  const counts = c => !opts?.off?.has(c);
   const fixes = recs.filter(r => r.k === 'fix'), ev = everyday(recs, opts), cur = today.slice(0, 7);
   const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), yearly = f => f.amount * perYear(f.interval);
   const min = addMonths(today, -12).slice(0, 7), month = e => e.date.slice(0, 7);
-  const fixY = sum(fixes.filter(f => f.dir === 'out'), yearly);
+  const fixY = sum(fixes.filter(f => f.dir === 'out' && counts(f.cat)), yearly);
   const single = sum(oneOffIncome(recs, opts).filter(e => month(e) > min && month(e) <= cur), e => e.amount);
   const inY = sum(fixes.filter(f => f.dir === 'in'), yearly) + single;
   const small = ev.filter(e => e.amount < BIG), big = ev.filter(e => e.amount >= BIG && month(e) > min && month(e) <= cur);
@@ -552,7 +554,7 @@ export function totals(recs, today, opts) {
   const use = months.length ? months : [cur], share = [];
   for (const e of small) if (use.includes(month(e))) share.push([e.cat, e.amount / use.length]);
   for (const e of big) share.push([e.cat, e.amount / 12]);
-  const varM = sum(share, x => x[1]), cats = new Map();
+  const varM = sum(share.filter(x => counts(x[0])), x => x[1]), cats = new Map();
   for (const f of fixes) if (f.dir === 'out') cats.set(f.cat, (cats.get(f.cat) || 0) + yearly(f) / 12);
   for (const [c, a] of share) cats.set(c, (cats.get(c) || 0) + a);
   return {
