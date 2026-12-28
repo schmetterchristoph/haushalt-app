@@ -353,22 +353,41 @@ function signOf(w, cols, balance) {
 
 const tokens = t => new Set(norm(t.name + ' ' + t.purpose).split(' ').filter(x => x.length >= 4 && !/^\d+$/.test(x)));
 
-// Liefert neue Datensätze; was es am selben Tag mit gleichem Betrag schon gibt, wird übersprungen.
+const sameTx = (e, t) => e.date === t.date && e.amount === t.amount && (e.key === t.key || [...tokens({ name: e.name, purpose: e.purpose || '' })].some(x => t.tk.has(x)));
+const span = l => { const d = l.map(x => x.date).sort(); return [d[0], d[d.length - 1]]; };
+
+// Deckt sich ein früher eingelesener Auszug im gemeinsamen Zeitraum mit dem neuen? 2 = ja, 1 = nur eine einzige gemeinsame Buchung, 0 = nein. Nur bei 2 ist eine gleiche Buchung sicher dieselbe.
+// Sonst kann sie auch von einem anderen Konto stammen, oder die Auszüge berühren sich nur mit einer einzigen Buchung.
+function overlaps(old, items) {
+  const [a1, a2] = span(old), [b1, b2] = span(items), from = a1 > b1 ? a1 : b1, to = a2 < b2 ? a2 : b2;
+  const inside = l => l.filter(x => x.date >= from && x.date <= to), o = inside(old), n = inside(items), min = Math.min(o.length, n.length);
+  const hits = n.filter(t => { const i = o.findIndex(e => sameTx(e, t)); if (i >= 0) o.splice(i, 1); return i >= 0; }).length;
+  return hits < min * 0.8 ? 0 : min === 1 && from === to ? 1 : 2;
+}
+
+// Liefert neue Datensätze (list) und solche, die es vielleicht schon gibt (unsure). Sicher Vorhandenes zählt nur in dup.
 export function newTransactions(parsed, existing, importId) {
-  const pool = new Map();
+  const items = parsed.map(t => ({ ...t, key: merchantKey(t.name, t.purpose), tk: tokens(t) })), byImp = new Map(), pool = new Map();
+  for (const e of existing) byImp.has(e.imp) ? byImp.get(e.imp).push(e) : byImp.set(e.imp, [e]);
+  const fit = items.length ? [...byImp].map(([imp, l]) => [imp, overlaps(l, items)]) : [];
+  // Eine einzelne gemeinsame Buchung reicht, wenn ein anderer Auszug die Überschneidung schon belegt.
+  const least = fit.some(f => f[1] === 2) ? 1 : 2, sure = new Set(fit.filter(f => f[1] >= least).map(f => f[0]));
   for (const e of existing) { const k = e.date + '|' + e.amount; pool.has(k) ? pool.get(k).push(e) : pool.set(k, [e]); }
-  const out = [], seen = new Map(); let dup = 0;
-  for (const t of parsed) {
-    const cand = pool.get(t.date + '|' + t.amount) || [], tk = tokens(t), key = merchantKey(t.name, t.purpose);
-    const i = cand.findIndex(e => e.key === key || [...tokens({ name: e.name, purpose: e.purpose || '' })].some(x => tk.has(x)));
-    if (i >= 0) { cand.splice(i, 1); dup++; continue; }
-    const base = [t.date, t.amount, key].join('|'), n = (seen.get(base) || 0) + 1; seen.set(base, n);
-    out.push({
-      id: 't' + hash(base + '|' + n), k: 'tx', date: t.date, amount: t.amount, key, imp: importId,
+  for (const l of pool.values()) l.sort((a, b) => sure.has(b.imp) - sure.has(a.imp));
+  const list = [], unsure = [], ids = new Set(existing.map(e => e.id)); let dup = 0;
+  for (const t of items) {
+    const cand = pool.get(t.date + '|' + t.amount) || [], i = cand.findIndex(e => sameTx(e, t));
+    const twin = i >= 0 ? cand.splice(i, 1)[0] : null;
+    if (twin && sure.has(twin.imp)) { dup++; continue; }
+    const base = [t.date, t.amount, t.key].join('|'); let n = 1, id;
+    do id = 't' + hash(base + '|' + n++); while (ids.has(id));
+    ids.add(id);
+    (twin ? unsure : list).push({
+      id, k: 'tx', date: t.date, amount: t.amount, key: t.key, imp: importId,
       name: niceName(t.name, t.purpose), purpose: String(t.purpose || '').slice(0, 160), cat: categorize(t.name, t.purpose, t.amount),
     });
   }
-  return { list: out, dup };
+  return { list, dup, unsure };
 }
 
 // ---------- Aus Korrekturen lernen ----------

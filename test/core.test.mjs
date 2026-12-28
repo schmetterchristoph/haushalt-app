@@ -90,3 +90,25 @@ test('Fixkosten-Kategorie wird gelernt, außer bei mehreren Verträgen mit ander
   assert.deepEqual(C.correctFix([f, t], f, 'abos').map(r => [r.k, r.cat]), [['rule', 'abos'], ['tx', 'abos']]);
   assert.deepEqual(C.correctFix([f, g, t], f, 'abos'), []);
 });
+
+test('Gleiche Einkäufe am selben Tag: zählen einzeln, doppelte Auszüge nicht', () => {
+  const b = (date, name, amount) => ({ date, name, amount, purpose: 'Karte' }), N = C.newTransactions;
+  const bread = b('2026-12-01', 'Bäcker Muster', -250), a = [b('2026-11-28', 'REWE', -3000), b('2026-11-30', 'ARAL', -5000), bread];
+  const one = N(a, [], 'i1').list;
+  // zweiter Einkauf kam nach dem ersten Auszug dazu
+  const later = N([...a, bread, b('2026-12-03', 'REWE', -1000)], one, 'i2');
+  assert.deepEqual([later.list.length, later.dup, later.unsure.length], [2, 3, 0]);
+  const all = [...one, ...later.list]; assert.equal(new Set(all.map(t => t.id)).size, 5);
+  // derselbe Auszug noch einmal, und beide zusammen
+  for (const f of [a, [...a, bread, b('2026-12-03', 'REWE', -1000)]]) { const r = N(f, all, 'i3'); assert.deepEqual([r.list.length, r.dup, r.unsure.length], [0, f.length, 0]); }
+  // zweiter Auszug brachte nur eine Buchung und wird noch einmal gelesen
+  const x2 = N([...a, bread], one, 'i7'), re = N([...a, bread], [...one, ...x2.list], 'i8'); assert.deepEqual([x2.list.length, re.list.length, re.dup, re.unsure.length], [1, 0, 4, 0]);
+  // anderes Konto im selben Zeitraum: nachfragen
+  const other = [b('2026-11-28', 'dm', -900), b('2026-11-29', 'LIDL', -2100), bread, b('2026-12-02', 'H&M', -4000)], r = N(other, one, 'i4');
+  assert.deepEqual([r.list.length, r.dup, r.unsure.map(t => t.key)], [3, 0, ['baecker muster']]);
+  assert.ok(!all.some(t => t.id === r.unsure[0].id && one.includes(t)));
+  // danach derselbe Auszug des anderen Kontos: nichts doppelt, keine Frage
+  const again = N(other, [...one, ...r.list, ...r.unsure], 'i5'); assert.deepEqual([again.list.length, again.dup, again.unsure.length], [0, 4, 0]);
+  // Auszüge berühren sich nur mit einer einzigen Buchung
+  assert.equal(N([bread, b('2026-12-05', 'REWE', -700)], one, 'i6').unsure.length, 1);
+});

@@ -216,7 +216,7 @@ function chooseFile(accept, fn, multiple) { const i = document.createElement('in
 async function readFiles(files) {
   if (!files.length) return;
   sheet('Kontoauszug einlesen', '<p>Die Buchungen werden gelesen. Alles bleibt auf diesem Handy.</p>');
-  const imp = uid('i'), news = [], errs = [], notes = []; let dup = 0, sure = false;
+  const imp = uid('i'), news = [], unsure = [], errs = [], notes = []; let dup = 0, sure = false;
   const rules = [...by('rule'), ...by('rulein')];
   for (const f of files) try {
     const buf = new Uint8Array(await f.arrayBuffer()), head = String.fromCharCode(...buf.subarray(0, 1024)); let p;
@@ -227,31 +227,33 @@ async function readFiles(files) {
     } else if (head.startsWith('PK')) throw new Error('Das ist eine ZIP- oder Excel-Datei. Bitte wähle PDF oder CSV.');
     else { const t = C.decodeText(buf); p = /<(\w+:)?Document/.test(t.slice(0, 2000)) ? C.parseCamt(t) : C.parseCsv(t); }
     if (!p.tx.length) throw new Error('Darin habe ich keine Buchungen erkannt. Lade den Zeitraum bitte als CSV aus dem Online-Banking, das klappt am sichersten.');
-    const r = C.newTransactions(p.tx, [...by('tx'), ...news], imp); dup += r.dup;
-    news.push(...r.list.map(t => C.applyRules(t, rules)));
+    const r = C.newTransactions(p.tx, [...by('tx'), ...news, ...unsure], imp + (files.length > 1 ? files.indexOf(f) : '')); dup += r.dup;
+    news.push(...r.list.map(t => C.applyRules(t, rules))); unsure.push(...r.unsure.map(t => C.applyRules(t, rules)));
     if (p.check === true) sure = true;
     if (p.check === false) notes.push(`${f.name}: Die Summe passt nicht zum Kontostand. Vielleicht fehlt eine Buchung oder ein Vorzeichen stimmt nicht.`);
     if (p.guessed) notes.push(`${f.name}: Der Auszug nennt bei ${p.guessed} Buchungen kein Plus oder Minus. Ich habe sie als Ausgaben gelesen, wenn nichts dagegen sprach.`);
   } catch (e) { console.error(e); errs.push(`${f.name}: ${e.name === 'PasswordException' ? 'Diese PDF ist mit einem Passwort geschützt.' : e.message}`); }
-  if (!news.length) { sheet('Kontoauszug einlesen', `${errs.map(e => `<p class="note">${esc(e)}</p>`).join('')}${dup ? '<p>Alle Buchungen aus dieser Datei sind schon da.</p>' : ''}<button class="btn" data-a="import">Andere Datei wählen</button>`); return; }
+  if (!news.length && !unsure.length) { sheet('Kontoauszug einlesen', `${errs.map(e => `<p class="note">${esc(e)}</p>`).join('')}${dup ? '<p>Alle Buchungen aus dieser Datei sind schon da.</p>' : ''}<button class="btn" data-a="import">Andere Datei wählen</button>`); return; }
   const all = [...by('tx'), ...news], m = C.matchSuggestions(C.detect(all), by('fix'), by('ign'));
-  R = { imp, news, dup, errs, notes, sure, name: files.length > 1 ? `${files.length} Dateien` : files[0].name, changed: m.changed, same: m.same, sug: m.neu.map(f => ({ ...f, on: !f.off })) };
+  R = { imp, news: news.map(t => ({ ...t, imp })), unsure: unsure.map(t => ({ ...t, imp })), dup, errs, notes, sure, name: files.length > 1 ? `${files.length} Dateien` : files[0].name, changed: m.changed, same: m.same, sug: m.neu.map(f => ({ ...f, on: !f.off })) };
   drawReview();
 }
 function drawReview() {
-  const ds = R.news.map(t => t.date).sort();
+  const ds = [...R.news, ...R.unsure].map(t => t.date).sort();
   const line = (s, i) => `<div class="pick ${s.on ? '' : 'off'}"><input type="checkbox" data-c="sug" data-v="${i}" ${s.on ? 'checked' : ''} aria-label="${esc(s.name)} übernehmen"><div class="m"><b>${esc(s.name)}</b><span class="${s.sure ? '' : 'chk'}">${s.sure ? `${s.n} Mal ${s.dir === 'in' ? 'eingegangen' : 'abgebucht'}` : 'Bitte prüfen'}</span></div><div class="a">${eur(s.amount)}<br><select data-c="sugiv" data-v="${i}" aria-label="Wie oft">${['w', 1, 2, 3, 6, 12].map(v => `<option value="${v}" ${v === s.interval ? 'selected' : ''}>${C.INTERVALS[v]}</option>`).join('')}</select></div></div>`;
   const idx = R.sug.map((s, i) => [s, i]), sec = (t, l) => l.length ? `<section class="card"><h2>${t}</h2>${l.map(x => line(...x)).join('')}</section>` : '';
   const ch = R.changed.filter(c => !c.quiet), out = idx.filter(([s]) => s.dir === 'out');
   sheet('Das habe ich gefunden', `<div class="body">${[...R.errs, ...R.notes].map(e => `<p class="note">${esc(e)}</p>`).join('')}
 <p class="note ok">${R.news.length} neue Buchungen vom ${dShort(ds[0])} bis ${dShort(ds[ds.length - 1])}.${R.dup ? ` ${R.dup} waren schon da.` : ''}${R.sure ? ' Die Summe passt zum Kontostand.' : ''}</p>
+${R.unsure.length ? `<section class="card"><h2>Schon vorhanden?</h2><p class="soft">Gleicher Tag, Händler und Betrag wie eine Buchung, die schon da ist. Setz den Haken, wenn es eine weitere Zahlung war.</p>${R.unsure.map((t, i) => `<div class="pick ${t.on ? '' : 'off'}"><input type="checkbox" data-c="twin" data-v="${i}" ${t.on ? 'checked' : ''} aria-label="${esc(t.name)} vom ${dShort(t.date)} zusätzlich zählen"><div class="m"><b>${esc(t.name)}</b><span>${dShort(t.date)}</span></div><div class="a">${eur(Math.abs(t.amount))}</div></div>`).join('')}</section>` : ''}
 ${sec('Monatliche Kosten', out.filter(([s]) => s.interval === 1 || s.interval === 'w'))}${sec('Jährliche Kosten', out.filter(([s]) => s.interval === 12))}${sec('Mehrmals im Jahr', out.filter(([s]) => [2, 3, 6].includes(s.interval)))}${sec('Regelmäßige Einnahmen', idx.filter(([s]) => s.dir === 'in'))}
 ${ch.length ? `<section class="card"><h2>Betrag hat sich geändert</h2>${ch.map(c => `<div class="row"><span class="m"><b>${esc(c.fix.name)}</b><span>bisher ${eur(c.fix.amount)}</span></span><span class="a">${eur(c.f.amount)}</span></div>`).join('')}</section>` : ''}
 ${!R.sug.length && !ch.length ? '<section class="card"><p style="margin:0">Keine neuen regelmäßigen Kosten. Ein Auszug über mehrere Monate hilft beim Erkennen.</p></section>' : ''}
 <p class="soft s" style="padding:0 4px">Alles andere, zum Beispiel Einkäufe, steht danach unter Buchungen.</p></div><div class="foot"><button class="btn" data-a="accept">Übernehmen</button></div>`, { full: true });
 }
 function accept() {
-  const add = [...R.news, { id: R.imp, k: 'imp', name: R.name, date: today(), n: R.news.length }], ign = by('ign'), gone = [];
+  const extra = R.unsure.filter(t => t.on).map(({ on, ...t }) => t), n = R.news.length + extra.length;
+  const add = [...R.news, ...extra, ...(n ? [{ id: R.imp, k: 'imp', name: R.name, date: today(), n }] : [])], ign = by('ign'), gone = [];
   for (const s of R.sug) {
     const gid = 'g' + C.hash(s.key + s.dir);
     if (s.on) { add.push({ id: 'f' + C.hash([s.key, s.dir, s.interval, s.amount].join('|')), k: 'fix', key: s.key, dir: s.dir, name: s.name, cat: s.cat, amount: s.amount, interval: s.interval, last: s.last }); if (ign.some(g => g.id === gid)) gone.push(gid); }
@@ -342,6 +344,7 @@ document.addEventListener('change', ev => {
     if (t.checked) del(id); else put({ id, k: 'hide', cat: v });
     redraw();
   }
+  if (c === 'twin') { R.unsure[t.dataset.v].on = t.checked; t.closest('.pick').classList.toggle('off', !t.checked); }
   if (c === 'sug') { R.sug[t.dataset.v].on = t.checked; t.closest('.pick').classList.toggle('off', !t.checked); }
   if (c === 'sugiv') { const s = R.sug[t.dataset.v]; s.interval = t.value === 'w' ? 'w' : +t.value; s.sure = true; }
   if (t.id === 'e-cat') E.catSet = true;
