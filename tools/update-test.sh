@@ -18,7 +18,7 @@ adb shell input keyevent 82; sleep 25
 adb logcat -c
 adb install -i com.android.chrome "$O/$A.apk"
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 20
-tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 1-alt
+tap "Haushalt"; tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 1-alt
 say "vorher $(version)"
 tap "Jetzt aktualisieren"; sleep 3; shot 2-erlaubnis
 tap "Allow from this source"; sleep 2; shot 3-erlaubt
@@ -30,7 +30,7 @@ if [ "$(version)" != versionName=1.0.2 ]; then
   tap "Update|UPDATE|Install|INSTALL" 2 && say "Dialog bestätigt"; sleep 8; say "nach Dialog: $(version)"
 fi
 shot 7-danach; say "vorne: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -d '\r')"
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 8-neu-geoeffnet
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; tap "Haushalt"; shot 8-neu-geoeffnet
 ok="EINTRAG FEHLT"; for _ in 1 2 3 4 5; do ui | grep -q Lebensmittel && { ok="Eintrag erhalten"; break; }; sleep 2; done; say "$ok"
 adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|PackageInstaller|Background activity|(ActivityTaskManager|ActivityManager).*haushalt' | tail -150 > "$O/log.txt"
 [ "$(version)" = versionName=1.0.2 ]

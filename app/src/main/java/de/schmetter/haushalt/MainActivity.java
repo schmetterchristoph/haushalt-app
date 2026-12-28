@@ -3,14 +3,20 @@ package de.schmetter.haushalt;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
@@ -25,13 +31,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.exifinterface.media.ExifInterface;
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -39,18 +49,21 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 
 /** Dünne Hülle: zeigt die Oberfläche aus den Assets und stellt Speicher, Dateien, Kamera und Updates bereit. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int FILES = 1, EXPORT = 2, CAMERA = 4;
+    private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5;
+    private static final int PIC_SIZE = 1600;
 
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest cameraRequest;
-    private String exportText;
+    private String exportText, photoFor;
+    private File pics, shots, taken;
     private Updater updater;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
 
@@ -58,6 +71,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         updater = new Updater(this, this::updateEvent);
+        pics = dir(getFilesDir(), "pics"); // Bilder zu Aufgaben
+        shots = dir(getCacheDir(), "photo"); // dorthin schreibt die Kamera-App
+        taken = dir(getFilesDir(), "taken"); // fertige Fotos, die die Oberfläche noch abholt
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
         FrameLayout root = new FrameLayout(this);
@@ -76,7 +92,8 @@ public class MainActivity extends Activity {
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "Native");
 
-        WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+        WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/pics/", new WebViewAssetLoader.InternalStoragePathHandler(this, pics)).build();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -104,7 +121,16 @@ public class MainActivity extends Activity {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = cb;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                boolean many = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
+                String[] types = p.getAcceptTypes();
+                if (types.length > 0 && types[0].startsWith("image/")) {
+                    i.setType("image/*");
+                    if (Build.VERSION.SDK_INT >= 33) { // Fotoauswahl von Android, braucht keine Freigabe
+                        i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+                        if (many) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit());
+                    }
+                }
                 try {
                     startActivityForResult(i, FILES);
                 } catch (ActivityNotFoundException e) {
@@ -164,8 +190,14 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] res) {
+        boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        if (code == PHOTO) {
+            if (ok && photoFor != null) capture(photoFor);
+            else js("toast", "Für Fotos braucht die App die Kamera-Freigabe. Du findest sie in den Android-Einstellungen unter Apps, Haushalt.");
+            return;
+        }
         if (code != CAMERA || cameraRequest == null) return;
-        if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) cameraRequest.grant(cameraRequest.getResources());
+        if (ok) cameraRequest.grant(cameraRequest.getResources());
         else cameraRequest.deny();
         cameraRequest = null;
     }
@@ -190,8 +222,74 @@ public class MainActivity extends Activity {
                 js("toast", "Die Sicherung konnte nicht gespeichert werden.");
             }
             exportText = null;
+        } else if (code == PHOTO) {
+            File[] l = shots.listFiles();
+            if (l != null) for (File f : l) if (result != RESULT_OK || f.length() == 0 || !f.renameTo(new File(taken, f.getName()))) f.delete();
+            js("photo", null);
         } else if (code == Updater.INSTALL) {
             updater.onPermissionResult();
+        }
+    }
+
+    private static File dir(File parent, String name) {
+        File d = new File(parent, name);
+        d.mkdirs();
+        return d;
+    }
+
+    /** Öffnet die Kamera-App. Der Dateiname merkt sich die Aufgabe, falls Android die App währenddessen beendet. */
+    private void capture(String todo) {
+        photoFor = todo;
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, PHOTO);
+            return;
+        }
+        File[] old = shots.listFiles();
+        if (old != null) for (File f : old) f.delete();
+        Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", new File(dir(getCacheDir(), "photo"), todo + ".jpg"));
+        Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, u);
+        i.setClipData(ClipData.newRawUri(null, u));
+        i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(i, PHOTO);
+        } catch (ActivityNotFoundException e) {
+            js("toast", "Auf diesem Handy fehlt eine Kamera-App.");
+        }
+    }
+
+    /** Verkleinert ein Bild auf handliche Größe, richtig gedreht. Null, wenn es nicht lesbar ist. */
+    private static String jpeg(byte[] in) {
+        try {
+            Bitmap b;
+            if (Build.VERSION.SDK_INT >= 28) {
+                b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(in)), (d, info, s) -> {
+                    d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                    float k = Math.min(1f, (float) PIC_SIZE / Math.max(w, h));
+                    d.setTargetSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+                });
+            } else {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(in, 0, in.length, o);
+                o.inJustDecodeBounds = false;
+                o.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / PIC_SIZE)));
+                b = BitmapFactory.decodeByteArray(in, 0, in.length, o);
+                int turn = new ExifInterface(new ByteArrayInputStream(in)).getRotationDegrees();
+                if (b != null && turn != 0) {
+                    Matrix m = new Matrix();
+                    m.postRotate(turn);
+                    b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+                }
+            }
+            if (b == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            b.recycle();
+            return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("Haushalt", "Bild nicht lesbar", e);
+            return null;
         }
     }
 
@@ -297,6 +395,74 @@ public class MainActivity extends Activity {
                 return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             } catch (PackageManager.NameNotFoundException e) {
                 return "?";
+            }
+        }
+
+        private File pic(String id) {
+            if (!id.matches("[a-z0-9]{1,40}")) throw new IllegalArgumentException("Bildname");
+            return new File(pics, id + ".jpg");
+        }
+
+        @JavascriptInterface
+        public String picList() {
+            JSONArray a = new JSONArray();
+            String[] l = pics.list();
+            if (l != null) for (String n : l) if (n.endsWith(".jpg")) a.put(n.substring(0, n.length() - 4));
+            return a.toString();
+        }
+
+        @JavascriptInterface
+        public boolean picSave(String id, String data) {
+            File f = pic(id), tmp = new File(pics, id + ".tmp");
+            try (FileOutputStream o = new FileOutputStream(tmp)) {
+                o.write(Base64.decode(data, Base64.DEFAULT));
+                o.getFD().sync();
+            } catch (IOException e) {
+                tmp.delete();
+                return false;
+            }
+            return tmp.renameTo(f);
+        }
+
+        @JavascriptInterface
+        public String picRead(String id) {
+            try (InputStream in = new FileInputStream(pic(id))) {
+                return Base64.encodeToString(readAll(in, 30_000_000), Base64.NO_WRAP);
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public void picDelete(String id) {
+            pic(id).delete();
+        }
+
+        @JavascriptInterface
+        public String toJpeg(String data) {
+            return jpeg(Base64.decode(data, Base64.DEFAULT));
+        }
+
+        @JavascriptInterface
+        public void capture(String todo) {
+            if (todo.matches("[a-z0-9]{1,40}")) runOnUiThread(() -> MainActivity.this.capture(todo));
+        }
+
+        /** Nächstes fertiges Foto mit der Aufgabe, zu der es gehört. */
+        @JavascriptInterface
+        public synchronized String takePhoto() {
+            File[] l = taken.listFiles();
+            if (l == null || l.length == 0) return null;
+            String data = null;
+            try (InputStream in = new FileInputStream(l[0])) {
+                data = jpeg(readAll(in, 100_000_000));
+            } catch (IOException ignored) {
+            }
+            l[0].delete();
+            try {
+                return new JSONObject().put("t", l[0].getName().replace(".jpg", "")).put("data", data).toString();
+            } catch (Exception e) {
+                return null;
             }
         }
 

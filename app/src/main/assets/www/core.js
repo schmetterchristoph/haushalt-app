@@ -630,9 +630,37 @@ export function merge(a, b) {
   const out = { ...a };
   for (const [id, r] of Object.entries(b)) {
     const o = out[id];
+    if (o && o.k === 'todo' && r.k === 'todo' && !o.d && !r.d && o.f && r.f) { out[id] = mergeTodo(o, r); continue; }
     if (!o || r.u > o.u || (r.u === o.u && JSON.stringify(r) > JSON.stringify(o))) out[id] = r;
   }
   return out;
+}
+
+// ---------- Aufgaben ----------
+// Jedes Feld merkt sich in f seine letzte Änderung: Hakt einer ab, während der andere die Notiz schreibt, bleibt beides erhalten.
+const TODO_FIELDS = ['title', 'text', 'color', 'prio', 'due', 'p', 'q'];
+export function editTodo(t, patch, now) {
+  const f = { ...t.f }; for (const k of Object.keys(patch)) f[k] = Math.max(now, (f[k] || 0) + 1);
+  return { ...t, ...patch, f };
+}
+function mergeTodo(a, b) {
+  const [hi, lo] = b.u > a.u || (b.u === a.u && JSON.stringify(b) > JSON.stringify(a)) ? [b, a] : [a, b];
+  const take = TODO_FIELDS.filter(k => (lo.f[k] || 0) > (hi.f[k] || 0));
+  if (!take.length) return hi;
+  const out = { ...hi, f: { ...hi.f }, u: hi.u + 1 }; // neuer Stand, damit ihn auch das andere Handy bekommt
+  for (const k of take) { out[k] = lo[k]; out.f[k] = lo.f[k]; }
+  return out;
+}
+const day = iso => Date.parse(iso + 'T12:00:00Z') / 864e5;
+export function dueText(due, today) {
+  const n = Math.round(day(due) - day(today)), d = new Date(due + 'T12:00:00');
+  const text = n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Seit gestern fällig' : n < 0 ? `Seit ${-n} Tagen fällig` : n < 7 ? d.toLocaleDateString('de-DE', { weekday: 'long' }) : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(due.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
+  return { text, late: n < 0 };
+}
+// Priorität 1 ist am wichtigsten. Erledigtes bleibt an seinem Platz.
+export function sortTodos(l, by) {
+  const pr = t => +t.prio || 5, du = t => t.due || '9999', cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), neu = (a, b) => b.at - a.at || cmp(a.id, b.id);
+  return [...l].sort((a, b) => (by === 'due' ? cmp(du(a), du(b)) || pr(a) - pr(b) : by === 'neu' ? 0 : pr(a) - pr(b) || cmp(du(a), du(b))) || neu(a, b));
 }
 export function sameRecords(a, b) {
   const ka = Object.keys(a), kb = Object.keys(b);

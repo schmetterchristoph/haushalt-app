@@ -18,8 +18,8 @@ adb logcat -c
 adb install "$O"/haushalt-*.apk | tee -a "$O/ergebnis.txt"
 adb shell am start -W -n $P/.MainActivity | grep -E 'Status|TotalTime' | tee -a "$O/ergebnis.txt"
 sleep 8; shot 1-start
-tap "Von Hand eintragen"; adb shell input text 85; sleep 1; shot 2-eintrag; tap "Speichern"; sleep 1; shot 3-gespeichert
-adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; shot 4-neustart
+tap "Haushalt"; tap "Von Hand eintragen"; adb shell input text 85; sleep 1; shot 2-eintrag; tap "Speichern"; sleep 1; shot 3-gespeichert
+adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; tap "Haushalt"; shot 4-neustart
 adb push "$O/auszug.pdf" /sdcard/Download/auszug.pdf >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/auszug.pdf >/dev/null; sleep 2
 tap "Kontoauszug einlesen"; sleep 3; shot 5-dateiauswahl; tap "auszug.pdf"; sleep 6; shot 6-gefunden; tap "Übernehmen"; sleep 2; shot 7-uebersicht

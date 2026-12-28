@@ -1,5 +1,6 @@
 import * as C from './core.js';
 import * as Y from './sync.js';
+import { createTodo, picStore, cardVars, icon } from './todo.js';
 import qrcode from './lib/qrcode.js';
 
 const APP_REPO = 'schmetterchristoph/haushalt-app', DATA_REPO = 'schmetterchristoph/haushalt-daten';
@@ -29,6 +30,8 @@ function del(...ids) { for (const id of ids) if (S.recs[id]) S.recs[id] = stamp(
 const by = k => live.filter(r => r.k === k);
 const opts = () => ({ cash: S.cfg.cash !== false });
 
+const pics = picStore(N);
+
 // ---------- Abgleich ----------
 let syncing = null, again = false, syncT, syncErr = null, lastSync = 0;
 function queueSync() { if (S.cfg.sync) { clearTimeout(syncT); syncT = setTimeout(doSync, 2500); } }
@@ -37,8 +40,8 @@ async function doSync() {
   if (syncing) { again = true; return syncing; }
   syncing = (async () => {
     try {
-      await Y.sync(S.cfg.sync, () => S.recs, m => { S.recs = m; persist(); if (!$('#layer').firstChild) render(); });
-      syncErr = null; lastSync = Date.now();
+      await Y.sync(S.cfg.sync, () => S.recs, m => { S.recs = m; persist(); soft(); });
+      syncErr = null; lastSync = Date.now(); await syncPics();
     } catch (e) { syncErr = e; console.error(e); }
   })();
   await syncing; syncing = null; drawTop();
@@ -46,6 +49,22 @@ async function doSync() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); } });
 setInterval(() => { if (!document.hidden) doSync(); }, 60000);
+
+// Fehlende Bilder holen, neue hochladen. Klappt etwas nicht, geht es beim nächsten Abgleich weiter.
+let picWait = 0;
+async function syncPics() {
+  const cfg = S.cfg.sync, have = new Set(pics.list()), up = (S.cfg.up ||= {});
+  for (const r of Object.values(S.recs)) if (r.k === 'pic' && r.d && have.has(r.id)) pics.del(r.id);
+  const todo = by('pic').filter(p => !have.has(p.id) || !up[p.id]); picWait = todo.length; if (picWait) drawTop();
+  try {
+    for (const { id } of todo) {
+      if (S.cfg.sync !== cfg) return;
+      if (have.has(id)) { const d = pics.read(id); if (d) await Y.putPic(cfg, id, d); up[id] = 1; persist(); }
+      else { const d = await Y.getPic(cfg, id); if (!d) continue; if (!pics.save(id, d)) { toast('Ein Bild passt nicht mehr auf das Handy. Ist der Speicher voll?'); return; } up[id] = 1; persist(); soft(); }
+      picWait--; drawTop();
+    }
+  } catch (e) { console.error(e); }
+}
 
 // ---------- Update ----------
 let upd = null, updState = null, updMsg = '', updAt = 0;
@@ -57,7 +76,7 @@ async function checkUpdate(loud) {
     const r = await Y.latestRelease(APP_REPO); updAt = Date.now();
     upd = r && r.code > version().code ? r : null;
     if (loud && !upd) toast('Du hast die neueste Version.');
-    if (upd && !$('#layer').firstChild) render();
+    if (upd) soft();
   } catch (e) { if (loud) toast('Update-Prüfung nicht möglich. Bist du online?'); }
 }
 const version = () => (N ? { code: N.versionCode(), name: N.versionName() } : { code: 1, name: '1.0.1' });
@@ -67,14 +86,15 @@ function greetUpdate() {
   if (now.code > before) toast(`Aktualisiert auf Version ${now.name}.`);
 }
 window.onNative = (type, d) => {
-  if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((tab === 'home' || tab === 'more') && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
+  if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((area === 'start' || (area === 'haus' && (tab === 'home' || tab === 'more'))) && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
+  if (type === 'photo') todo.takePhotos();
   if (type === 'toast') toast(d);
 };
 const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
-let tab = 'home', month = today().slice(0, 7), pickM = 0;
+let area = 'start', tab = 'home', month = today().slice(0, 7), pickM = 0;
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', fix: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', more: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -84,10 +104,28 @@ const TITLE = { home: 'Unser Haushalt', fix: 'Fixkosten', list: 'Einzelne Buchun
 function drawTop() {
   let s = '';
   if (S.cfg.sync) s = syncErr && syncErr.code !== 'netz' ? '<button class="sync err" data-a="go" data-v="more">Abgleich prüfen</button>' : `<span class="sync">${syncErr ? 'Offline' : lastSync ? 'Abgeglichen' : 'Gleicht ab …'}</span>`;
-  $('#top').innerHTML = `<h1>${TITLE[tab]}</h1>${s}`;
+  if (area === 'todo' && S.cfg.sync && !syncErr && picWait) s = `<span class="sync">${picWait === 1 ? '1 Bild wird' : picWait + ' Bilder werden'} übertragen</span>`;
+  $('#top').innerHTML = area === 'start' ? `<h1>${dFmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h1>${s}`
+    : `<div class="ttl"><button class="hm" data-a="${area === 'todo' && todo.detailOpen() ? 'tback' : 'start'}" aria-label="${area === 'todo' && todo.detailOpen() ? 'Zur Liste' : 'Zum Startbildschirm'}">${icon('back')}</button><h1>${area === 'todo' ? todo.title() : TITLE[tab]}</h1></div>${s}`;
 }
+// Startbildschirm: beide Bereiche mit dem, was gerade ansteht.
+function start() {
+  const t = todo.preview(), money = live.some(r => ['fix', 'exp', 'tx'].includes(r.k)), tot = money && C.totals(live, today(), { ...opts(), off: offCats() }), fc = money ? C.forecast(live, today()) : [], max = Math.max(...fc.map(f => f.base + f.extra), 1);
+  return `${updateBox()}<button class="tile t1" data-a="todo" aria-label="ToDo" aria-describedby="d1"><span class="nm">ToDo</span><span id="d1" class="sub">${t.n ? `${t.n} ${t.n === 1 ? 'Aufgabe' : 'Aufgaben'} offen${t.late ? `, ${t.late} überfällig` : ''}` : by('todo').length ? 'Alles erledigt' : 'Aufgaben für euch beide'}</span>
+<span class="strips" aria-hidden="true">${t.top.map(x => `<span style="${cardVars(x)}">${esc(x.title)}</span>`).join('') || '<span style="--c:#ff8fc0;--cl:#ffdceb;--p:60%"></span><span style="--c:#6dbbff;--cl:#d3eaff;--p:30%"></span>'}</span></button>
+<button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">${tot ? `${eur0(tot.totalM)} Kosten im Monat` : 'Kosten im Monat und Jahr'}</span>
+<span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
+<div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="join">Mit anderem Handy verbinden</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
+}
+// Nach einem Abgleich neu zeichnen, aber niemandem das Eingabefeld unter den Fingern wegziehen.
+let stale = false;
+const busy = () => !!$('#layer').firstChild || todo.dragging() || !!document.activeElement?.closest('#view input, #view textarea, #view select');
+function soft() { if (busy()) stale = true; else render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (stale && !busy()) render(); }, 400));
 function render() {
-  drawTop();
+  stale = false; document.body.dataset.area = area; drawTop();
+  if (area === 'todo') return todo.draw();
+  if (area === 'start') { $('#nav').innerHTML = ''; $('#view').innerHTML = start(); return; }
   const b = (t, l) => `<button data-a="go" data-v="${t}" class="${tab === t ? 'on' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${svg(t)}${l}</button>`;
   $('#nav').innerHTML = b('home', 'Übersicht') + b('fix', 'Fixkosten') + `<button class="add" data-a="add" aria-label="Neuer Eintrag">${svg('add')}</button>` + b('list', 'Buchungen') + b('more', 'Mehr');
   $('#view').innerHTML = VIEW[tab]();
@@ -152,7 +190,7 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 ${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
-<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button></section>
+<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button>${by('pic').length ? '<p class="soft s" style="margin:10px 0 0">Die Bilder aus ToDo sind nicht in der Sicherungsdatei.</p>' : ''}</section>
 <section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${localStorage.getItem('updmsg') ? `<p class="soft">Letztes Problem beim Update: ${esc(localStorage.getItem('updmsg'))}</p>` : ''}${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
 };
@@ -167,8 +205,9 @@ function sheet(title, html, { full, close } = {}) {
 }
 function closeSheet() { if (onClose) onClose(); onClose = null; R = null; $('#layer').innerHTML = ''; render(); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3800); }
-const confirmSheet = (title, text, btn, fn) => { sheet(title, `<p>${esc(text)}</p><button class="btn" data-a="yes">${esc(btn)}</button><button class="btn alt" data-a="close">Abbrechen</button>`); A.yes = fn; };
-window.appBack = () => { if ($('#layer').firstChild) { closeSheet(); return true; } if (tab !== 'home') { tab = 'home'; render(); return true; } return false; };
+const confirmSheet = (title, text, btn, fn, no = 'Abbrechen') => { sheet(title, `<p>${esc(text)}</p><button class="btn" data-a="yes">${esc(btn)}</button><button class="btn alt" data-a="close">${esc(no)}</button>`); A.yes = fn; };
+window.appBack = () => { if ($('#layer').firstChild) { closeSheet(); return true; } if (area === 'todo' && todo.back()) return true;
+  if (area === 'haus' && tab !== 'home') { tab = 'home'; render(); return true; } if (area !== 'start') { A.start(); return true; } return false; };
 
 // ---------- Eintragen ----------
 let E = null;
@@ -261,7 +300,7 @@ function accept() {
   }
   for (const { fix, f } of R.changed) add.push({ ...fix, key: f.key, amount: f.amount, last: f.last });
   put(...add); if (gone.length) del(...gone);
-  R = null; tab = 'home'; closeSheet(); $('#view').scrollTop = 0; toast('Übernommen.');
+  R = null; tab = 'home'; area = 'haus'; closeSheet(); $('#view').scrollTop = 0; toast('Übernommen.');
 }
 async function takeShared() {
   let j; while (N && (j = N.takeShared())) { const d = JSON.parse(j); await readFiles([new File([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], d.name)]); }
@@ -278,7 +317,7 @@ async function connect(cfg, btn) {
   try {
     await Y.testAccess(cfg);
     await Y.sync(cfg, () => S.recs, m => { S.recs = m; persist(); });
-    S.cfg.sync = cfg; persist(); syncErr = null; lastSync = Date.now(); return true;
+    S.cfg.sync = cfg; S.cfg.up = {}; persist(); syncErr = null; queueSync(); lastSync = Date.now(); return true;
   } catch (e) {
     console.error(e); toast(e.code === 'schluessel' ? 'Dort liegen schon gemeinsame Daten. Verbinde dieses Handy mit dem Code vom anderen Handy.' : e.message);
     if (btn) { btn.disabled = false; btn.textContent = 'Verbinden'; } return false;
@@ -305,11 +344,12 @@ async function join() {
     }
   } catch (e) { if (!stop) v.remove(); }
 }
-async function joined(c, btn) { if (await connect(c, btn)) { tab = 'home'; closeSheet(); toast('Verbunden. Ihr seht jetzt dieselben Daten.'); } else if (!btn) closeSheet(); }
+async function joined(c, btn) { if (await connect(c, btn)) { tab = 'home'; area = 'start'; closeSheet(); toast('Verbunden. Ihr seht jetzt dieselben Daten.'); } else if (!btn) closeSheet(); }
 
 // ---------- Aktionen ----------
 const A = {
-  go: e => { tab = e.v; render(); $('#view').scrollTop = 0; }, add: () => openEntry(), close: closeSheet,
+  start: () => { todo.flush(); area = 'start'; render(); $('#view').scrollTop = 0; }, haus: () => { area = 'haus'; tab = 'home'; render(); $('#view').scrollTop = 0; },
+  go: e => { area = 'haus'; tab = e.v; render(); $('#view').scrollTop = 0; }, add: () => openEntry(), close: closeSheet,
   edit: e => { const r = S.recs[e.id]; if (r && !r.d) openEntry(r); },
   dir: e => { readEntry(); E.dir = e.v; drawEntry(); }, iv: e => { readEntry(); E.iv = e.v === '' || e.v === 'w' ? e.v : +e.v; drawEntry(); }, ivmore: () => { readEntry(); E.more = true; drawEntry(); },
   save: saveEntry,
@@ -339,6 +379,8 @@ const A = {
   restore: () => chooseFile('*/*', async ([f]) => { try { const j = JSON.parse(await f.text()); if (!j.haushalt || typeof j.recs !== 'object') throw 0; S.recs = C.merge(S.recs, j.recs); persist(); queueSync(); render(); toast('Sicherung geladen.'); } catch { toast('Das ist keine Sicherung dieser App.'); } }),
   chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
 };
+const todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
+Object.assign(A, todo.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();
   const b = ev.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]({ v: b.dataset.v, id: b.dataset.id }, b);
@@ -358,4 +400,4 @@ document.addEventListener('change', ev => {
   if (t.id === 'e-name' && !E.catSet && E.dir === 'out' && t.value) { const g = C.categorize(t.value, '', -1); if (g !== 'sonstiges') { E.cat = g; $('#e-cat').value = g; } }
 });
 
-render(); doSync(); checkUpdate(); takeShared(); greetUpdate();
+render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(); greetUpdate();

@@ -9,18 +9,17 @@ const pipe = async (u8, t) => new Uint8Array(await new Response(new Blob([u8]).s
 const importKey = k => crypto.subtle.importKey('raw', unb64(k), 'AES-GCM', false, ['encrypt', 'decrypt']);
 
 export const newKey = () => b64(crypto.getRandomValues(new Uint8Array(32)));
-export async function encrypt(obj, key) {
+async function seal(plain, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const plain = await pipe(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('gzip'));
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await importKey(key), plain));
   const out = new Uint8Array(12 + c.length); out.set(iv); out.set(c, 12); return out;
 }
-export async function decrypt(u8, key) {
-  let p;
-  try { p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.subarray(0, 12) }, await importKey(key), u8.subarray(12)); }
+async function unseal(u8, key) {
+  try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.subarray(0, 12) }, await importKey(key), u8.subarray(12))); }
   catch { throw new SyncError('schluessel', 'Die gemeinsamen Daten gehören zu einem anderen Kopplungscode.'); }
-  return JSON.parse(new TextDecoder().decode(await pipe(new Uint8Array(p), new DecompressionStream('gzip'))));
 }
+export const encrypt = async (obj, key) => seal(await pipe(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('gzip')), key);
+export const decrypt = async (u8, key) => JSON.parse(new TextDecoder().decode(await pipe(await unseal(u8, key), new DecompressionStream('gzip'))));
 
 export class SyncError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
@@ -33,7 +32,7 @@ export function readCode(s) {
 async function gh(cfg, path, opt = {}) {
   let r;
   try {
-    r = await fetch(API + '/repos/' + cfg.repo + path, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + cfg.token, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+    r = await fetch(API + '/repos/' + cfg.repo + path, { cache: 'no-store', ...opt, headers: { Accept: opt.accept || 'application/vnd.github+json', Authorization: 'Bearer ' + cfg.token, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
   } catch { throw new SyncError('netz', 'Keine Verbindung. Der Abgleich läuft später automatisch.'); }
   if (r.status === 401) throw new SyncError('token', 'Der GitHub-Schlüssel ist ungültig oder abgelaufen.');
   if (r.status === 403 || r.status === 429) throw new SyncError('recht', 'GitHub verweigert den Zugriff. Braucht der Schlüssel „Contents: Read and write“?');
@@ -74,6 +73,24 @@ export async function sync(cfg, getLocal, apply) {
     await new Promise(f => setTimeout(f, 300 + Math.random() * 900 * (i + 1))); // anderes Handy war schneller
   }
   throw new SyncError('http', 'Der Abgleich ist gerade nicht möglich.');
+}
+
+// Bilder zu Aufgaben: je Bild eine eigene verschlüsselte Datei, die sich nie ändert.
+const picPath = id => '/contents/bilder/' + encodeURIComponent(id) + '.bin';
+export async function putPic(cfg, id, data) {
+  for (let i = 0; i < 4; i++) {
+    const r = await gh(cfg, picPath(id), { method: 'PUT', body: JSON.stringify({ message: 'Bild', content: b64(await seal(unb64(data), cfg.key)) }) });
+    if (r.ok || r.status === 422) return; // 422: liegt schon dort
+    if (r.status !== 409) throw new SyncError('http', 'GitHub antwortet mit Fehler ' + r.status + '.');
+    await new Promise(f => setTimeout(f, 400 + Math.random() * 800 * (i + 1)));
+  }
+  throw new SyncError('http', 'Das Bild konnte noch nicht übertragen werden.');
+}
+export async function getPic(cfg, id) {
+  const r = await gh(cfg, picPath(id), { accept: 'application/vnd.github.raw+json' });
+  if (r.status === 404) return null; // das andere Handy lädt es noch hoch
+  if (!r.ok) throw new SyncError('http', 'GitHub antwortet mit Fehler ' + r.status + '.');
+  return b64(await unseal(new Uint8Array(await r.arrayBuffer()), cfg.key));
 }
 
 // Der Zweig "apk" enthält die veröffentlichte App und version.json.

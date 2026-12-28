@@ -1,8 +1,9 @@
 # Haushalt
 
-Android-App für die gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelausgaben, Summen pro Monat und Jahr, Auswertung von Kontoauszügen (PDF, CSV, CAMT) auf dem Handy.
+Android-App mit zwei Bereichen: einer gemeinsamen ToDo-Liste und den gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelausgaben, Summen pro Monat und Jahr, Auswertung von Kontoauszügen (PDF, CSV, CAMT) auf dem Handy.
 
 - `app/src/main/assets/www`: Oberfläche und Logik. `core.js` liest Auszüge, erkennt Wiederkehrendes und rechnet.
+- `app/src/main/assets/www/todo.js`: ToDo-Liste. Aufgaben liegen im selben Bestand, Bilder als einzelne Dateien.
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.
 

@@ -118,3 +118,18 @@ test('Einnahmen mit Datum: Konto, von Hand und regelmäßig, nichts doppelt', ()
     { ...T('k', 'familienkasse', 25500, 'einnahmen'), date: '2026-02-27' }, { id: 'f3', k: 'fix', dir: 'in', amount: 100, interval: 1, last: null }, { id: 'e', k: 'exp', dir: 'in', amount: 4000, date: '2026-03-02' }];
   assert.deepEqual(C.received(recs, '2026-03-31').map(e => [e.date, e.id, !!e.plan]), [['2026-03-31', 'f2', true], ['2026-03-02', 'e', false], ['2026-02-27', 'g2', false], ['2026-02-27', 'k', false], ['2026-01-31', 'f2', true], ['2026-01-30', 'g1', false]]);
 });
+
+test('Aufgaben: gleichzeitige Änderungen an verschiedenen Feldern bleiben beide erhalten', () => {
+  const t = { id: 't1', k: 'todo', u: 10, title: 'Rasen', p: 0, q: 0, text: '', prio: 5, f: {} };
+  const a = { ...C.editTodo(t, { p: 60, q: 60 }, 20), u: 20 }, b = { ...C.editTodo(t, { text: 'Benzin holen' }, 30), u: 30 };
+  const m = C.merge({ t1: a }, { t1: b }).t1; assert.deepEqual([m.p, m.text], [60, 'Benzin holen']);
+  assert.deepEqual(m, C.merge({ t1: b }, { t1: a }).t1);
+  assert.equal(C.sameRecords({ t1: m }, { t1: b }), false, 'muss hochgeladen werden');
+  assert.deepEqual(C.merge({ t1: a }, { t1: m }).t1, m); assert.deepEqual(C.merge({ t1: m }, { t1: b }).t1, m);
+  assert.equal(C.merge({ t1: m }, { t1: { id: 't1', k: 'todo', d: 1, u: 99 } }).t1.d, 1);
+});
+test('Aufgaben: Reihenfolge und Wunschdatum', () => {
+  const l = [{ id: 'a', prio: 5, at: 1 }, { id: 'b', prio: 1, at: 2, p: 100 }, { id: 'c', prio: 5, due: '2026-05-01', at: 3 }], ids = by => C.sortTodos(l, by).map(t => t.id).join('');
+  assert.deepEqual([ids('prio'), ids('due'), ids('neu')], ['bca', 'cba', 'cba']);
+  assert.equal(C.dueText('2026-03-30', '2026-03-28').late, false); assert.equal(C.dueText('2026-03-29', '2026-03-28').text, 'Morgen'); assert.deepEqual(C.dueText('2026-03-25', '2026-03-28'), { text: 'Seit 3 Tagen fällig', late: true });
+});
