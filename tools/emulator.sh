@@ -23,11 +23,12 @@ adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null
 adb push "$O/auszug.pdf" /sdcard/Download/auszug.pdf >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/auszug.pdf >/dev/null; sleep 2
 tap "Kontoauszug einlesen"; sleep 3; shot 5-dateiauswahl; tap "auszug.pdf"; sleep 6; shot 6-gefunden; tap "Übernehmen"; sleep 2; shot 7-uebersicht
+tap "Buchungen"; sleep 1; shot 7b-buchungen; tap "Mehr"; sleep 1; shot 7c-mehr
 adb shell input keyevent 4; sleep 1
 if [ -n "$(ls "$O"/alt/*.apk 2>/dev/null)" ]; then
-  adb uninstall $P >/dev/null; adb install "$O"/alt/*.apk >/dev/null; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; shot 8-update
-  tap "Jetzt aktualisieren"; sleep 10; shot 9-freigabe; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell input keyevent 4; sleep 4; shot 10-installer
-  tap "(?i)(update|install)"; sleep 12; shot 11-danach
+  adb uninstall $P >/dev/null; adb install "$O"/alt/*.apk >/dev/null; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
+  tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 8-alt
+  adb install -r "$O"/haushalt-*.apk | tee -a "$O/ergebnis.txt"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; shot 9-nach-update
   adb shell dumpsys package $P | grep versionName | tee -a "$O/ergebnis.txt"
 fi
 adb logcat -d | grep -E 'E AndroidRuntime|chromium.*(CONSOLE|FATAL)|Fatal signal|DEBUG   :|Haushalt|lowmemory|(ActivityManager|ActivityTaskManager|WindowManager).*(haushalt|webview|ANR)' | tail -250 > "$O/log.txt"
