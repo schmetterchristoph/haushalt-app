@@ -1,0 +1,12 @@
+Performing Streamed Install
+Success
+Status: ok
+TotalTime: 2973
+NICHT GEFUNDEN: Kontoauszug einlesen
+NICHT GEFUNDEN: auszug.pdf
+NICHT GEFUNDEN: Übernehmen
+NICHT GEFUNDEN: Buchungen
+NICHT GEFUNDEN: Mehr
+Performing Streamed Install
+Success
+    versionName=1.0.9

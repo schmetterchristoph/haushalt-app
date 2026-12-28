@@ -1,0 +1,46 @@
+12-28 05:52:00.756   478  2432 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-28 05:52:01.091   478   510 I ActivityManager: Start proc 4373:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:52:02.620   478   510 I ActivityManager: Start proc 4472:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 05:52:02.653   478   510 I ActivityManager: Start proc 4495:com.google.android.webview:webview_apk/u0a125 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-28 05:52:03.829   478   498 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +2s973ms
+12-28 05:52:31.191   478   494 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: from pid 5550
+12-28 05:52:31.194   478   494 I ActivityManager: Killing 4373:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to from pid 5550
+12-28 05:52:31.199   478   494 I ActivityManager: Killing 4472:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i0 (adj 0): isolated not needed
+12-28 05:52:31.201   478   494 W ActivityTaskManager: Force removing ActivityRecord{2d87c76 u0 de.schmetter.haushalt/.MainActivity} t9 f}}: app died, no saved state
+12-28 05:52:31.263   478   494 W WindowManager: Exception thrown during dispatchAppVisibility Window{6d3e65d u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:52:31.335   478  1912 V ActivityManager: Got obituary of 4373:de.schmetter.haushalt
+12-28 05:52:31.378   478  1542 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-28 05:52:31.503   478   510 I ActivityManager: Start proc 5562:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:52:32.389   478   510 I ActivityManager: Start proc 5595:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 05:52:33.436   478   498 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s923ms
+12-28 05:52:43.895   478   510 I ActivityManager: Start proc 5875:com.google.android.webview/u0a125 for broadcast {com.google.android.webview/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-28 05:52:43.932   125   125 I lowmemorykiller: lmkd data connection established
+12-28 05:52:43.952   125   125 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-28 05:52:43.952   125   125 I lowmemorykiller: Properties reinitilized
+12-28 05:52:43.952  5886  5886 I lowmemorykiller: lmkd updated properties successfully
+12-28 05:52:43.952   125   125 I lowmemorykiller: lmkd data connection dropped
+12-28 05:52:43.952   125   125 I lowmemorykiller: closing lmkd data connection
+12-28 05:52:43.965   125   125 I lowmemorykiller: Kill 'com.android.carrierconfig' (1751), uid 10146, oom_score_adj 999 to free 36680kB rss, 28788kB swap; reason: device is not responding
+12-28 05:52:54.299   478  2442 I ActivityManager: Killing 5562:de.schmetter.haushalt/u0a174 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-28 05:52:54.388   478  2166 W ActivityManager: Exception when unbinding service de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0
+12-28 05:52:54.388   125   125 W lowmemorykiller: Failed to open /proc/5595/oom_score_adj; errno=2: process 5595 might have been killed
+12-28 05:52:54.389   478  2166 I ActivityManager: Killing 5595:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i1 (adj 900): isolated not needed
+12-28 05:52:54.403   478  2166 W ActivityTaskManager: Force removing ActivityRecord{9ecd8fb u0 de.schmetter.haushalt/.MainActivity} t10}: app died, no saved state
+12-28 05:52:54.517   478  2166 W WindowManager: Exception thrown during dispatchAppVisibility Window{73859ca u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:54:57.922   478   509 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=-1: deletePackageX
+12-28 05:54:58.012   478   533 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+12-28 05:54:59.201   478   809 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-28 05:54:59.471   478   510 I ActivityManager: Start proc 8277:de.schmetter.haushalt/u0a175 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:55:00.452   478   510 I ActivityManager: Start proc 8328:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 05:55:01.151   478   498 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s920ms
+12-28 05:55:23.864   478   509 I ActivityManager: Force stopping de.schmetter.haushalt appid=10175 user=-1: installPackageLI
+12-28 05:55:23.865   478   509 I ActivityManager: Killing 8277:de.schmetter.haushalt/u0a175 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-28 05:55:23.877   478   509 I ActivityManager: Killing 8328:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a175i2 (adj 0): isolated not needed
+12-28 05:55:23.877   478   509 W ActivityTaskManager: Force removing ActivityRecord{dff53ce u0 de.schmetter.haushalt/.MainActivity} t11 f}}: app died, no saved state
+12-28 05:55:23.913   478   509 W WindowManager: Exception thrown during dispatchAppVisibility Window{2d7ca89 u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:55:24.008   478   494 V ActivityManager: Got obituary of 8277:de.schmetter.haushalt
+12-28 05:55:24.624   478   533 I ActivityManager: Force stopping de.schmetter.haushalt appid=10175 user=0: pkg removed
+12-28 05:55:24.797   478  1939 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-28 05:55:24.828   478   510 I ActivityManager: Start proc 8515:de.schmetter.haushalt/u0a175 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 05:55:25.671   478   510 I ActivityManager: Start proc 8576:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 05:55:26.341   478   498 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s542ms
