@@ -1,0 +1,13 @@
+12-28 06:09:09.963   522   574 D PackageInstallerSession: Marking session 924864282 as applied
+12-28 06:09:10.140   522  2155 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:09:10.162   522   551 I ActivityManager: Start proc 4682:de.schmetter.haushalt/u0a192 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:09:11.795   522   551 I ActivityManager: Start proc 4750:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:09:12.681   522   539 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +2s484ms
+12-28 06:09:29.127   522  2162 I ActivityManager: Killing 4682:de.schmetter.haushalt/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-28 06:09:29.201   522  2165 W ActivityManager: Exception when unbinding service de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0
+12-28 06:09:29.218   522  2165 W ActivityTaskManager: Force removing ActivityRecord{8373f1 u0 de.schmetter.haushalt/.MainActivity t8}: app died, no saved state
+12-28 06:11:42.865   522  2165 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:11:42.903   522   551 I ActivityManager: Start proc 6586:de.schmetter.haushalt/u0a192 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:11:43.664   522   551 I ActivityManager: Start proc 6613:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:11:44.125   522   539 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +1s273ms
+12-28 06:12:05.968   522   898 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
