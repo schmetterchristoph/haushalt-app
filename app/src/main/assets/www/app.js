@@ -89,15 +89,24 @@ function render() {
 }
 const row = (r, sub, amt, extra = '') => `<button class="row" data-a="edit" data-id="${esc(r.id)}"><span class="ic" aria-hidden="true">${cat(r.cat)[1]}</span><span class="m"><b>${esc(r.name || cat(r.cat)[0])}</b><span>${esc(sub)}</span></span><span class="a">${amt}${extra}</span></button>`;
 
+// Haken bei „Wofür“: Ausblenden gilt für beide Handys und ändert keine Summen.
+let showHid = false;
+function catCard(cats) {
+  const off = new Set(by('hide').map(h => h.cat)), vis = cats.filter(c => !off.has(c.cat)), hid = cats.filter(c => off.has(c.cat)), max = vis[0]?.m || 1;
+  const line = (c, on) => `<div class="catrow ${on ? '' : 'off'}"><label><input type="checkbox" data-c="cathide" data-v="${c.cat}" ${on ? 'checked' : ''} aria-label="${cat(c.cat)[0]} anzeigen"></label><button class="bar" data-a="cat" data-v="${c.cat}"><span class="l"><span>${cat(c.cat)[1]} ${cat(c.cat)[0]}</span><b>${eur0(c.m)}</b></span>${on ? `<i style="width:${Math.max(1, c.m / max * 100)}%"></i>` : ''}</button></div>`;
+  return `<section class="card"><h2>Wofür, pro Monat</h2>${vis.map(c => line(c, true)).join('')}${hid.length ? `<button class="link" data-a="showhid" aria-expanded="${showHid}">${showHid ? 'Ausgeblendete zuklappen' : `${hid.length} ausgeblendet, anzeigen`}</button>${showHid ? hid.map(c => line(c, false)).join('') + '<p class="soft s" style="margin:8px 0 0">Ausgeblendetes zählt in den Gesamtkosten weiter mit.</p>' : ''}` : ''}</section>`;
+}
+const redraw = () => { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; };
+
 const VIEW = {
   home() {
     if (!live.some(r => ['fix', 'exp', 'tx'].includes(r.k))) return updateBox() + `<section class="card empty"><h2>Was kostet euer Haushalt?</h2><p class="soft">Lies einen Kontoauszug ein. Die App sucht heraus, was monatlich und was jährlich abgeht.</p><button class="btn" data-a="import">Kontoauszug einlesen</button><button class="btn alt" data-a="add">Von Hand eintragen</button>${S.cfg.sync ? '' : '<button class="btn alt" data-a="join">Mit anderem Handy verbinden</button>'}</section>`;
-    const t = C.totals(live, today(), opts()), fc = C.forecast(live, today()), max = Math.max(...fc.map(f => f.base + f.extra), 1), cm = t.cats[0]?.m || 1;
+    const t = C.totals(live, today(), opts()), fc = C.forecast(live, today()), max = Math.max(...fc.map(f => f.base + f.extra), 1);
     const f = fc[pickM], tr = (n, a, b, c = '') => `<tr class="${c}"><td>${n}</td><td>${eur0(a)}</td><td>${eur0(b)}</td></tr>`;
     const soon = by('fix').filter(x => x.dir === 'out' && x.interval !== 'w' && x.interval !== 1 && x.last).map(x => ({ x, d: C.nextDue(x, today()) })).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 4);
     return updateBox() + `<section class="hero"><div class="big"><div><span>Kosten im Monat</span><b>${eur0(t.totalM)}</b></div><div><span>Kosten im Jahr</span><b>${eur0(t.totalY)}</b></div></div>
 <table><tr><th></th><th>Monat</th><th>Jahr</th></tr>${tr('Fixkosten', t.fixM, t.fixY)}${tr(t.avgMonths > 1 ? `Alltag (Ø ${t.avgMonths} Monate)` : 'Alltag', t.varM, t.varY)}${t.inY ? tr('Einnahmen', t.inM, t.inY) + tr(t.inY >= t.totalY ? 'Bleibt übrig' : 'Fehlt', Math.abs(t.inM - t.totalM), Math.abs(t.inY - t.totalY), 'left') : ''}</table></section>
-${t.cats.length ? `<section class="card"><h2>Wofür, pro Monat</h2>${t.cats.map(c => `<button class="bar" data-a="cat" data-v="${c.cat}"><span class="l"><span>${cat(c.cat)[1]} ${cat(c.cat)[0]}</span><b>${eur0(c.m)}</b></span><i style="width:${Math.max(1, c.m / cm * 100)}%"></i></button>`).join('')}</section>` : ''}
+${t.cats.length ? catCard(t.cats) : ''}
 ${t.fixY ? `<section class="card"><h2>Fixkosten der nächsten 12 Monate</h2><div class="legend"><span><i></i>Laufend</span><span><i class="e"></i>Quartal, Halbjahr, Jahr</span></div>
 <div class="chart">${fc.map((x, i) => `<button data-a="pickm" data-v="${i}" class="${i === pickM ? 'on' : ''}" aria-label="${mLong(x.month)}: ${eur0(x.base + x.extra)}">${x.extra ? `<i class="e" style="height:${x.extra / max * 92}%"></i>` : ''}<i style="height:${x.base / max * 92}%"></i></button>`).join('')}</div>
 <div class="months">${fc.map(x => `<span>${dFmt(x.month + '-01', { month: 'narrow' })}</span>`).join('')}</div>
@@ -299,7 +308,7 @@ const A = {
   dir: e => { readEntry(); E.dir = e.v; drawEntry(); }, iv: e => { readEntry(); E.iv = e.v === '' || e.v === 'w' ? e.v : +e.v; drawEntry(); }, ivmore: () => { readEntry(); E.more = true; drawEntry(); },
   save: saveEntry,
   delete: () => { const r = E.rec; del(r.id); if (r.k === 'fix' && r.key) put({ id: 'g' + C.hash(r.key + r.dir), k: 'ign', key: r.key, dir: r.dir }); closeSheet(); toast('Gelöscht.'); },
-  mon: e => { month = C.addMonths(month + '-01', +e.v).slice(0, 7); render(); }, pickm: e => { pickM = +e.v; const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; },
+  mon: e => { month = C.addMonths(month + '-01', +e.v).slice(0, 7); render(); }, pickm: e => { pickM = +e.v; redraw(); }, showhid: () => { showHid = !showHid; redraw(); },
   cat: e => {
     const fx = by('fix').filter(f => f.dir === 'out' && f.cat === e.v), ev = C.everyday(live, opts()).filter(x => x.cat === e.v).slice(0, 40);
     sheet(cat(e.v)[0], (fx.length ? `<h3>Fixkosten</h3>${fx.map(f => row(f, C.INTERVALS[f.interval], eur(f.amount))).join('')}` : '') + (ev.length ? `<h3 style="margin-top:14px">Letzte Buchungen</h3>${ev.map(x => row(x, dShort(x.date), eur(x.amount))).join('')}` : ''));
@@ -324,6 +333,11 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target, c = t.dataset.c;
   if (c === 'cash') { S.cfg.cash = t.checked; persist(); }
+  if (c === 'cathide') {
+    const v = t.dataset.v, id = 'hide-' + v;
+    if (t.checked) del(id); else { put({ id, k: 'hide', cat: v }); toast(`${cat(v)[0]} ist ausgeblendet.`); }
+    redraw();
+  }
   if (c === 'sug') { R.sug[t.dataset.v].on = t.checked; t.closest('.pick').classList.toggle('off', !t.checked); }
   if (c === 'sugiv') { const s = R.sug[t.dataset.v]; s.interval = t.value === 'w' ? 'w' : +t.value; s.sure = true; }
   if (t.id === 'e-cat') E.catSet = true;
