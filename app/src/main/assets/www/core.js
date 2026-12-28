@@ -371,6 +371,55 @@ export function newTransactions(parsed, existing, importId) {
   return { list: out, dup };
 }
 
+// ---------- Aus Korrekturen lernen ----------
+// Regeln sind Datensätze: 'rule' für Ausgaben, 'rulein' für Eingänge. Ältere App-Versionen wenden 'rule' nur auf Ausgaben an.
+
+const ruleKind = amount => (amount > 0 ? 'rulein' : 'rule');
+const ruleId = (key, amount) => 'r' + hash(key + (amount > 0 ? '|in' : ''));
+
+// Wendet Gelerntes auf eine neue Buchung an.
+export function applyRules(t, rules) {
+  const own = rules.filter(r => r.k === ruleKind(t.amount)), r = own.find(x => x.key === t.key);
+  if (r) return { ...t, cat: r.cat, name: r.name || t.name };
+  if (t.amount > 0 || t.cat !== 'sonstiges') return t;
+  // Unbekannter Händler: Sind sich mindestens zwei Regeln mit demselben ersten Wort einig, gilt das auch hier.
+  const w = t.key.split(' ')[0], fam = w.length < 4 ? [] : own.filter(x => x.key.split(' ')[0] === w);
+  return fam.length > 1 && fam.every(x => x.cat === fam[0].cat) ? { ...t, cat: fam[0].cat } : t;
+}
+
+// Korrektur einer Buchung: liefert alle zu ändernden Datensätze. all = für diesen Händler merken.
+export function correct(recs, t, { name, cat, all }) {
+  const ups = [{ ...t, name, cat }], newCat = cat !== t.cat, newName = name !== t.name;
+  if (!all || !(newCat || newName)) return { ups, others: 0 };
+  const dir = t.amount > 0 ? 'in' : 'out', id = ruleId(t.key, t.amount), old = recs.find(r => r.id === id && !r.d);
+  const learnedName = newName ? name : old?.name;
+  ups.push({ id, k: ruleKind(t.amount), key: t.key, cat, ...(learnedName ? { name: learnedName } : {}) });
+  let others = 0;
+  for (const r of recs) {
+    if (r.d || r.id === t.id || r.key !== t.key) continue;
+    if (r.k === 'tx' && (r.amount > 0) === (t.amount > 0)) {
+      const n = { ...r, cat: newCat ? cat : r.cat, name: newName && r.name === t.name ? name : r.name };
+      if (n.cat !== r.cat || n.name !== r.name) { ups.push(n); others++; }
+    } else if (r.k === 'fix' && r.dir === dir && newCat && r.cat === t.cat) ups.push({ ...r, cat });
+  }
+  return { ups, others };
+}
+
+// Neue Kategorie einer Fixkosten-Zeile auf den Händler übertragen, außer er hat Verträge in mehreren Kategorien.
+export function correctFix(recs, fix, cat) {
+  if (!fix.key || fix.dir !== 'out' || fix.cat === cat) return [];
+  if (recs.some(r => r.k === 'fix' && !r.d && r.id !== fix.id && r.key === fix.key && r.dir === 'out' && r.cat !== cat)) return [];
+  const id = ruleId(fix.key, -1), old = recs.find(r => r.id === id && !r.d);
+  return [{ id, k: 'rule', key: fix.key, cat, ...(old?.name ? { name: old.name } : {}) },
+    ...recs.filter(r => r.k === 'tx' && !r.d && r.key === fix.key && r.amount < 0 && r.cat !== cat).map(r => ({ ...r, cat }))];
+}
+
+// Regel vergessen: betroffene Buchungen bekommen wieder die eingebaute Zuordnung.
+export function forget(recs, rule) {
+  return recs.filter(r => r.k === 'tx' && !r.d && r.key === rule.key && ruleKind(r.amount) === rule.k)
+    .map(r => ({ ...r, cat: categorize(r.key, r.purpose, r.amount) })).filter(r => r.cat !== recs.find(x => x.id === r.id).cat);
+}
+
 // ---------- Wiederkehrendes erkennen ----------
 
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

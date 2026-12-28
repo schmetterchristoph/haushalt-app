@@ -56,3 +56,35 @@ test('Zusammenführen ist reihenfolgeunabhängig', () => {
   const a = { x: { id: 'x', u: 2, v: 1 }, y: { id: 'y', u: 1 } }, b = { x: { id: 'x', u: 2, v: 2 }, y: { id: 'y', u: 3, d: 1 }, z: { id: 'z', u: 1 } };
   assert.deepEqual(C.merge(a, b), C.merge(b, a)); assert.equal(C.merge(a, b).y.d, 1);
 });
+
+const T = (id, key, amount, cat, x = {}) => ({ id, k: 'tx', date: '2026-03-01', key, name: key, purpose: '', amount, cat, ...x });
+const apply = (recs, ups) => { const m = new Map(recs.map(r => [r.id, r])); for (const u of ups) m.set(u.id, u); return [...m.values()]; };
+test('Korrektur gilt für den Händler, für Fixkosten und für neue Buchungen', () => {
+  let recs = [T('a', 'hof meier', -1200, 'sonstiges'), T('b', 'hof meier', -900, 'sonstiges'), T('c', 'hof meier', 500, 'einnahmen'), T('d', 'andere firma', -100, 'sonstiges'),
+    { id: 'f', k: 'fix', dir: 'out', key: 'hof meier', name: 'Hof', cat: 'sonstiges', amount: 1200, interval: 1 }];
+  const { ups, others } = C.correct(recs, recs[0], { name: 'Hofladen', cat: 'lebensmittel', all: true });
+  recs = apply(recs, ups); const g = id => recs.find(r => r.id === id);
+  assert.equal(others, 1); assert.deepEqual([g('b').cat, g('b').name, g('f').cat, g('c').cat, g('d').cat], ['lebensmittel', 'Hofladen', 'lebensmittel', 'einnahmen', 'sonstiges']);
+  const rules = recs.filter(r => /^rule/.test(r.k)); assert.equal(rules.length, 1);
+  const n = C.applyRules(T('n', 'hof meier', -700, 'sonstiges'), rules); assert.deepEqual([n.cat, n.name], ['lebensmittel', 'Hofladen']);
+  assert.equal(C.applyRules(T('n', 'hof meier', 700, 'einnahmen'), rules).cat, 'einnahmen');
+  assert.deepEqual(C.forget(recs, rules[0]).map(r => [r.id, r.cat]), [['a', 'sonstiges'], ['b', 'sonstiges']]);
+});
+test('Nur diese Buchung ändern lernt nichts, Umbuchung bei Eingängen schon', () => {
+  const recs = [T('a', 'amazon', -1200, 'einkauf'), T('b', 'amazon', -900, 'einkauf'), T('c', 'max muster', 5000, 'einnahmen')];
+  assert.deepEqual(C.correct(recs, recs[0], { name: 'amazon', cat: 'kinder', all: false }).ups.map(r => r.id), ['a']);
+  assert.equal(C.correct(recs, recs[0], { name: 'amazon', cat: 'einkauf', all: true }).ups.length, 1);
+  const r = C.correct(recs, recs[2], { name: 'max muster', cat: 'umbuchung', all: true }).ups.find(u => u.k === 'rulein');
+  assert.equal(C.applyRules(T('n', 'max muster', 100, 'einnahmen'), [r]).cat, 'umbuchung'); assert.equal(C.applyRules(T('n', 'max muster', -100, 'sonstiges'), [r]).cat, 'sonstiges');
+});
+test('Ähnliche Händler erst ab zwei einigen Regeln, eingebaute Zuordnung bleibt', () => {
+  const R = (key, cat) => ({ k: 'rule', key, cat }), two = [R('gaertnerei a', 'einkauf'), R('gaertnerei b', 'einkauf')];
+  const t = T('n', 'gaertnerei c', -100, 'sonstiges');
+  assert.equal(C.applyRules(t, two).cat, 'einkauf'); assert.equal(C.applyRules(t, two.slice(1)).cat, 'sonstiges');
+  assert.equal(C.applyRules(t, [...two, R('gaertnerei d', 'kinder')]).cat, 'sonstiges'); assert.equal(C.applyRules({ ...t, cat: 'auto' }, two).cat, 'auto');
+});
+test('Fixkosten-Kategorie wird gelernt, außer bei mehreren Verträgen mit anderer Kategorie', () => {
+  const f = { id: 'f', k: 'fix', dir: 'out', key: 'vodafone', cat: 'internet' }, g = { ...f, id: 'g' }, t = T('t', 'vodafone', -999, 'internet');
+  assert.deepEqual(C.correctFix([f, t], f, 'abos').map(r => [r.k, r.cat]), [['rule', 'abos'], ['tx', 'abos']]);
+  assert.deepEqual(C.correctFix([f, g, t], f, 'abos'), []);
+});

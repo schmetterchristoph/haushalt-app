@@ -134,9 +134,11 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
     const sy = S.cfg.sync
       ? `<p class="soft">${syncErr ? esc(syncErr.message) : 'Beide Handys zeigen dieselben Daten. Alles wird verschlüsselt übertragen.'}</p><button class="btn" data-a="code">Weiteres Handy verbinden</button><button class="btn alt" data-a="syncnow">Jetzt abgleichen</button><button class="btn bad" data-a="unlink">Verbindung auf diesem Handy trennen</button>`
       : '<p class="soft">Ein Handy richtet die Verbindung ein, das andere scannt den Code.</p><button class="btn" data-a="setup">Auf diesem Handy einrichten</button><button class="btn alt" data-a="join">Code vom anderen Handy scannen</button>';
+    const learned = [...by('rule'), ...by('rulein')].sort((a, b) => (a.name || a.key).localeCompare(b.name || b.key, 'de'));
     return updateBox() + `<section class="card"><h2>Gemeinsame Daten</h2>${sy}</section>
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
+${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
 <section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button></section>
 <section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
@@ -161,7 +163,7 @@ const FREQ = [['', 'Einmalig'], ['w', 'Wöchentlich'], [1, 'Monatlich'], [12, 'J
 function openEntry(rec) {
   if (rec) E = { rec, dir: rec.k === 'tx' ? (rec.amount > 0 ? 'in' : 'out') : rec.dir, iv: rec.k === 'fix' ? rec.interval : '', amount: (Math.abs(rec.amount) / 100).toFixed(2).replace('.', ','), name: rec.name || '', cat: rec.cat, catSet: true, date: rec.k === 'fix' ? rec.last || '' : rec.date };
   else E = { dir: 'out', iv: '', amount: '', name: '', cat: 'lebensmittel', date: today() };
-  E.more = FREQ2.some(f => f[0] === E.iv); drawEntry(); if (!rec) $('#e-amt').focus();
+  E.all = true; E.more = FREQ2.some(f => f[0] === E.iv); drawEntry(); if (!rec) $('#e-amt').focus();
 }
 function drawEntry() {
   const tx = E.rec?.k === 'tx', dis = tx ? 'disabled' : '', chip = ([v, l]) => `<button data-a="iv" data-v="${v}" class="${E.iv === v ? 'on' : ''}" aria-pressed="${E.iv === v}">${l}</button>`;
@@ -169,28 +171,27 @@ function drawEntry() {
 <label class="f">Betrag in Euro<input id="e-amt" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(E.amount)}" ${dis}></label>
 <div class="lab">Wie oft?</div><div class="chips">${FREQ.map(chip).join('')}${E.more ? FREQ2.map(chip).join('') : '<button data-a="ivmore" style="grid-column:1/-1;border-style:dashed">Andere Abstände</button>'}</div>
 <label class="f">Bezeichnung<input id="e-name" autocomplete="off" placeholder="${E.dir === 'in' ? 'z. B. Gehalt' : E.iv ? 'z. B. Miete' : 'z. B. Wocheneinkauf'}" value="${esc(E.name)}"></label>
-${E.dir === 'in' ? '' : `<label class="f">Kategorie<select id="e-cat">${Object.entries(C.CATS).filter(([k]) => k !== 'einnahmen').map(([k, [l, i]]) => `<option value="${k}" ${k === E.cat ? 'selected' : ''}>${i} ${l}</option>`).join('')}</select></label>`}
+${E.dir === 'in' && !tx ? '' : `<label class="f">Kategorie<select id="e-cat">${Object.entries(C.CATS).filter(([k]) => E.dir === 'in' ? k === 'einnahmen' || k === 'umbuchung' : k !== 'einnahmen').map(([k, [l, i]]) => `<option value="${k}" ${k === E.cat ? 'selected' : ''}>${i} ${l}</option>`).join('')}</select></label>`}
 <label class="f">${E.iv ? 'Eine Zahlung am' : 'Datum'}<input id="e-date" type="date" value="${esc(E.date)}" ${dis}></label>
+${tx ? `<label class="sw row"><span>Für diesen Händler merken<span class="soft s" style="display:block">Name und Kategorie gelten dann auch für seine anderen Buchungen.</span></span><input type="checkbox" id="e-all" ${E.all ? 'checked' : ''}></label>` : ''}
 <div class="stick"><button class="btn" data-a="save">Speichern</button></div>${E.rec ? '<button class="btn bad" data-a="delete">Löschen</button>' : ''}`);
 }
-function readEntry() { E.amount = $('#e-amt').value; E.name = $('#e-name').value; E.date = $('#e-date').value; if ($('#e-cat')) E.cat = $('#e-cat').value; }
+function readEntry() { E.amount = $('#e-amt').value; E.name = $('#e-name').value; E.date = $('#e-date').value; if ($('#e-cat')) E.cat = $('#e-cat').value; if ($('#e-all')) E.all = $('#e-all').checked; }
 function saveEntry() {
   readEntry(); const amount = Math.abs(C.parseAmount(E.amount) || 0), old = E.rec;
   if (!amount) { toast('Bitte gib einen Betrag ein.'); $('#e-amt').focus(); return; }
   if (!E.iv && !E.date) { toast('Bitte wähle ein Datum.'); return; }
   const c = E.dir === 'in' ? 'einnahmen' : E.cat === 'einnahmen' ? 'sonstiges' : E.cat, name = E.name.trim() || (E.dir === 'in' ? 'Einnahme' : cat(c)[0]);
   if (old?.k === 'tx') {
-    const key = old.key, ups = [{ ...old, name, cat: old.amount > 0 ? old.cat : c }];
-    if (c !== old.cat && old.amount < 0) {
-      const same = by('tx').filter(t => t.key === key && t.id !== old.id && t.amount < 0); ups.push(...same.map(t => ({ ...t, cat: c })), { id: 'r' + C.hash(key), k: 'rule', key, cat: c });
-      if (same.length) toast(`Gilt für alle ${same.length + 1} Buchungen von ${name}.`);
-    }
+    const key = old.key, tc = old.amount > 0 ? E.cat : c, { ups, others } = C.correct(live, old, { name, cat: tc, all: E.all });
+    if (ups.length > 1) toast(others ? `Gemerkt. Gilt auch für ${others} weitere Buchungen.` : 'Gemerkt für die nächsten Buchungen.');
     if (E.iv) ups.push({ id: 'f' + C.hash([key, E.dir, E.iv, amount].join('|')), k: 'fix', key, dir: E.dir, name, cat: c, amount, interval: E.iv, last: old.date });
     put(...ups);
   } else {
     const base = { dir: E.dir, name, cat: c, amount }, kind = E.iv ? 'fix' : 'exp';
     const rec = kind === 'fix' ? { ...base, k: 'fix', interval: E.iv, last: E.date || null, ...(old?.key ? { key: old.key } : {}) } : { ...base, k: 'exp', date: E.date };
     if (old && old.k !== kind) del(old.id);
+    if (old?.k === 'fix' && kind === 'fix') { const ups = C.correctFix(live, old, c); if (ups.length) { put(...ups); toast('Gemerkt für die nächsten Buchungen.'); } }
     put({ ...rec, id: old && old.k === kind ? old.id : uid(kind === 'fix' ? 'm' : 'e') });
   }
   closeSheet(); if (!old) toast('Gespeichert.');
@@ -203,7 +204,7 @@ async function readFiles(files) {
   if (!files.length) return;
   sheet('Kontoauszug einlesen', '<p>Die Buchungen werden gelesen. Alles bleibt auf diesem Handy.</p>');
   const imp = uid('i'), news = [], errs = [], notes = []; let dup = 0, sure = false;
-  const rules = new Map(by('rule').map(r => [r.key, r.cat]));
+  const rules = [...by('rule'), ...by('rulein')];
   for (const f of files) try {
     const buf = new Uint8Array(await f.arrayBuffer()), head = String.fromCharCode(...buf.subarray(0, 1024)); let p;
     if (head.includes('%PDF')) {
@@ -214,7 +215,7 @@ async function readFiles(files) {
     else { const t = C.decodeText(buf); p = /<(\w+:)?Document/.test(t.slice(0, 2000)) ? C.parseCamt(t) : C.parseCsv(t); }
     if (!p.tx.length) throw new Error('Darin habe ich keine Buchungen erkannt. Lade den Zeitraum bitte als CSV aus dem Online-Banking, das klappt am sichersten.');
     const r = C.newTransactions(p.tx, [...by('tx'), ...news], imp); dup += r.dup;
-    for (const t of r.list) { if (rules.has(t.key) && t.amount < 0) t.cat = rules.get(t.key); news.push(t); }
+    news.push(...r.list.map(t => C.applyRules(t, rules)));
     if (p.check === true) sure = true;
     if (p.check === false) notes.push(`${f.name}: Die Summe passt nicht zum Kontostand. Vielleicht fehlt eine Buchung oder ein Vorzeichen stimmt nicht.`);
     if (p.guessed) notes.push(`${f.name}: Der Auszug nennt bei ${p.guessed} Buchungen kein Plus oder Minus. Ich habe sie als Ausgaben gelesen, wenn nichts dagegen sprach.`);
@@ -305,6 +306,7 @@ const A = {
   },
   import: () => chooseFile('*/*', readFiles, true), accept,
   undo: e => { const i = S.recs[e.id]; confirmSheet('Kontoauszug entfernen?', `Die Buchungen aus „${i.name}“ verschwinden auf beiden Handys. Übernommene Fixkosten bleiben.`, 'Entfernen', () => { del(i.id, ...by('tx').filter(t => t.imp === i.id).map(t => t.id)); closeSheet(); }); },
+  forget: e => { const l = S.recs[e.id]; confirmSheet('Zuordnung vergessen?', 'Die App ordnet die Buchungen dieses Händlers dann wieder selbst zu.', 'Vergessen', () => { const ups = C.forget(live, l); del(l.id); if (ups.length) put(...ups); closeSheet(); }); },
   setup, join, code: showCode, open: e => (N ? N.openUrl(e.v) : window.open(e.v)),
   dosetup: async (e, b) => { const token = $('#tok').value.trim(); if (!/^(github_pat_|ghp_)\w+$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus.'); if (await connect({ repo: DATA_REPO, token, key: Y.newKey() }, b)) { closeSheet(); showCode(); } },
   dojoin: (e, b) => { const c = Y.readCode($('#code').value); c ? joined(c, b) : toast('Dieser Code ist nicht vollständig.'); },
