@@ -53,7 +53,7 @@ setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 // Fehlende Bilder holen, neue hochladen. Klappt etwas nicht, geht es beim nächsten Abgleich weiter.
 let picWait = 0;
 async function syncPics() {
-  const cfg = S.cfg.sync, have = new Set(pics.list()), up = (S.cfg.up ||= {});
+  const cfg = S.cfg.sync, have = new Set(pics.list()), up = (S.cfg.up = S.cfg.up || {});
   for (const r of Object.values(S.recs)) if (r.k === 'pic' && r.d && have.has(r.id)) pics.del(r.id);
   const todo = by('pic').filter(p => !have.has(p.id) || !up[p.id]); picWait = todo.length; if (picWait) drawTop();
   try {

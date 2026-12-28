@@ -22,7 +22,7 @@ export const icon = i => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
 export function picStore(N) {
   const mem = new Map();
   if (!N) return { list: () => [...mem.keys()], save: (id, b) => { mem.set(id, b); return true; }, read: id => mem.get(id), del: id => mem.delete(id), url: id => 'data:image/jpeg;base64,' + mem.get(id) };
-  let have = null; const ids = () => (have ||= new Set(JSON.parse(N.picList())));
+  let have = null; const ids = () => (have = have || new Set(JSON.parse(N.picList())));
   return { list: () => [...ids()], save: (id, b) => { const ok = N.picSave(id, b); if (ok) ids().add(id); return ok; }, read: id => N.picRead(id), del: id => { N.picDelete(id); ids().delete(id); }, url: id => '/pics/' + id + '.jpg' };
 }
 
