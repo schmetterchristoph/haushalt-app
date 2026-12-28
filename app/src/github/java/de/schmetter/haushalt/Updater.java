@@ -14,6 +14,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.content.IntentCompat;
 
 import java.io.File;
@@ -25,7 +26,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** GitHub-Fassung: lädt die neue APK aus dem Zweig "apk" und installiert sie. Ab Android 12 geht das ohne Rückfrage. */
+/** GitHub-Fassung: lädt die neue APK aus dem Zweig "apk" und installiert sie. Ab Android 12 geht das ohne Rückfrage.
+ * Manche Handys brechen diese direkte Installation ab. Dann öffnet die App das Installationsfenster von Android und bleibt künftig dabei. */
 class Updater {
     static final boolean ENABLED = true;
     static final int INSTALL = 3;
@@ -37,6 +39,7 @@ class Updater {
     private final Activity activity;
     private final Events events;
     private volatile boolean busy;
+    private volatile int current;
 
     Updater(Activity a, Events e) {
         activity = a;
@@ -101,14 +104,33 @@ class Updater {
             events.on("error", 0, "Das Update konnte nicht geladen werden. Versuch es später noch einmal.");
             return;
         }
+        if (activity.getPreferences(Context.MODE_PRIVATE).getBoolean("fenster", false)) {
+            window("");
+            return;
+        }
         events.on("install", 100, "");
         try {
             Thread.sleep(2500); // Zeit zum Lesen, dass sich die App gleich schließt
             install(f);
         } catch (Exception e) {
             Log.e("Haushalt", "Update installieren", e);
-            failed(PackageInstaller.STATUS_FAILURE);
+            failed(PackageInstaller.STATUS_FAILURE, String.valueOf(e), false);
         }
+    }
+
+    /** Übergibt die geladene APK an das Installationsfenster von Android. */
+    private void window(String msg) {
+        busy = false;
+        events.on("confirm", 100, msg);
+        activity.runOnUiThread(() -> {
+            try {
+                Uri u = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", apk());
+                activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            } catch (Exception e) {
+                Log.e("Haushalt", "Installationsfenster", e);
+                events.on("error", 0, "Das Installationsfenster lässt sich nicht öffnen. " + e);
+            }
+        });
     }
 
     private void install(File f) throws IOException {
@@ -119,6 +141,7 @@ class Updater {
         p.setSize(f.length());
         if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         int id = installer.createSession(p);
+        current = id;
         try (PackageInstaller.Session session = installer.openSession(id)) {
             try (InputStream in = new FileInputStream(f); OutputStream o = session.openWrite("haushalt.apk", 0, f.length())) {
                 byte[] b = new byte[65536];
@@ -128,11 +151,18 @@ class Updater {
             Context app = activity.getApplicationContext();
             String action = app.getPackageName() + ".INSTALL_" + id;
             ContextCompat.registerReceiver(app, new BroadcastReceiver() {
+                private boolean asked;
+
                 @Override
                 public void onReceive(Context c, Intent i) {
                     int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
                     Log.i("Haushalt", "Installation: " + status + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+                    if (id != current) { // durch einen neuen Versuch ersetzt
+                        app.unregisterReceiver(this);
+                        return;
+                    }
                     if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        asked = true;
                         // Knopf wieder freigeben, falls der Dialog ohne Antwort verschwindet.
                         busy = false;
                         events.on("confirm", 100, "");
@@ -141,7 +171,7 @@ class Updater {
                         return;
                     }
                     app.unregisterReceiver(this);
-                    if (status != PackageInstaller.STATUS_SUCCESS) failed(status);
+                    if (status != PackageInstaller.STATUS_SUCCESS) failed(status, i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), asked);
                 }
             }, new IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
@@ -149,15 +179,16 @@ class Updater {
         }
     }
 
-    private void failed(int status) {
+    private void failed(int status, String reason, boolean asked) {
         busy = false;
-        String msg;
-        switch (status) {
-            case PackageInstaller.STATUS_FAILURE_ABORTED: msg = "Das Update wurde abgebrochen."; break;
-            case PackageInstaller.STATUS_FAILURE_BLOCKED: msg = "Dein Handy blockiert die Installation. Schau in den Einstellungen nach „Automatische Sperre“ oder Play Protect."; break;
-            case PackageInstaller.STATUS_FAILURE_STORAGE: msg = "Für das Update ist zu wenig Speicher frei."; break;
-            default: msg = "Das Update konnte nicht installiert werden (Fehler " + status + ").";
+        if (status == PackageInstaller.STATUS_FAILURE_STORAGE) {
+            events.on("error", 0, "Für das Update ist zu wenig Speicher frei.");
+            return;
         }
-        events.on("error", 0, msg);
+        activity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean("fenster", true).apply();
+        String detail = " (Meldung von Android: " + status + ", " + reason + "; " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ")";
+        // Nach einem Dialog kann es ein gewolltes Abbrechen sein, dann nicht gleich das nächste Fenster öffnen.
+        if (asked) events.on("error", 0, "Das Update wurde abgebrochen. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
+        else window("Die direkte Installation hat nicht geklappt. Bestätige das Update bitte im Installationsfenster von Android." + detail);
     }
 }

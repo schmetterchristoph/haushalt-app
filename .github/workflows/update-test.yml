@@ -25,20 +25,25 @@ jobs:
           sed -i '/setRequireUserAction/d' app/src/github/java/de/schmetter/haushalt/Updater.java
           BUILD_NUMBER=1 ./gradlew --no-daemon assembleGithubRelease
           $B/apksigner sign --ks k.jks --ks-pass pass:testtest --out out/dialog.apk app/build/outputs/apk/github/release/*.apk
+          # Vierte Fassung: das Handy bricht die direkte Installation ab
+          sed -i 's/^            session\.commit(.*/            failed(PackageInstaller.STATUS_FAILURE_ABORTED, "Test", false);/' app/src/github/java/de/schmetter/haushalt/Updater.java
+          grep -q '"Test", false' app/src/github/java/de/schmetter/haushalt/Updater.java
+          BUILD_NUMBER=1 ./gradlew --no-daemon assembleGithubRelease
+          $B/apksigner sign --ks k.jks --ks-pass pass:testtest --out out/abbruch.apk app/build/outputs/apk/github/release/*.apk
           cp out/2.apk quelle/haushalt-1.0.2.apk
           echo '{"code": 2, "name": "1.0.2", "file": "haushalt-1.0.2.apk", "notes": "Test"}' > quelle/version.json
           cd quelle && git init -q -b update-quelle && git add -A
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Testquelle"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" update-quelle
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: "out/1.apk\nout/dialog.apk" }
+        with: { name: apk, path: "out/1.apk\nout/dialog.apk\nout/abbruch.apk" }
   test:
     needs: bauen
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { api: [33, 34, 35, 36], alt: ['1', dialog] }
+      matrix: { api: [33, 34, 35, 36], alt: ['1', dialog, abbruch] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

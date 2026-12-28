@@ -48,7 +48,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { do
 setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 
 // ---------- Update ----------
-let upd = null, updState = null, updAt = 0;
+let upd = null, updState = null, updMsg = '', updAt = 0;
 const selfUpdate = !N || N.selfUpdate(); // im Play Store kommen Updates von dort
 async function checkUpdate(loud) {
   if (!selfUpdate) return;
@@ -67,11 +67,11 @@ function greetUpdate() {
   if (now.code > before) toast(`Aktualisiert auf Version ${now.name}.`);
 }
 window.onNative = (type, d) => {
-  if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.state === 'error') toast(d.msg); if ((tab === 'home' || tab === 'more') && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
+  if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((tab === 'home' || tab === 'more') && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
   if (type === 'toast') toast(d);
 };
-const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
+const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
 let tab = 'home', month = today().slice(0, 7), pickM = 0;
@@ -153,7 +153,7 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 ${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
 <section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button></section>
-<section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
+<section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${localStorage.getItem('updmsg') ? `<p class="soft">Letztes Problem beim Update: ${esc(localStorage.getItem('updmsg'))}</p>` : ''}${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
 };
 
