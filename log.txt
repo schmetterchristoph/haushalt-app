@@ -1,0 +1,54 @@
+12-28 06:08:54.586   624  1854 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-28 06:08:54.586   624  1854 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-28 06:08:54.586   624  1854 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:1988)
+12-28 06:08:56.503   624   720 D PackageInstallerSession: Marking session 1093205165 as applied
+12-28 06:08:56.838   624  1277 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:08:57.088   624   696 I ActivityManager: Start proc 3241:de.schmetter.haushalt/u0a216 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:08:59.186  1302  1333 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-28 06:08:59.202  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:08:59.202  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:08:59.242   624   696 I ActivityManager: Start proc 3308:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:09:00.757  1302  1333 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-28 06:09:00.762  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:00.762  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:01.358   624   684 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +4s668ms
+12-28 06:09:02.764  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:02.765  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:05.886  3631  3631 D nativeloader: Configuring clns-shared-9 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=36, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-28 06:09:15.281  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:15.283  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.186  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.186  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.275  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.279  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.418  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.420  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.472  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:16.472  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:24.453  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:24.453  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:32.448  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:32.448  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:33.561  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:33.563  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:35.322  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:35.322  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:47.269   624  1277 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-28 06:09:47.269   624  1277 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-28 06:09:47.269   624  1277 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:466)
+12-28 06:09:48.393   624   695 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=-1: installPackageLI
+12-28 06:09:48.396   624   695 I ActivityManager: Killing 3241:de.schmetter.haushalt/u0a216 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-28 06:09:48.403   624   695 W ActivityTaskManager: Force removing ActivityRecord{146673260 u0 de.schmetter.haushalt/.MainActivity t8 f}}: app died, no saved state
+12-28 06:09:48.554   624   688 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-28 06:09:48.641   624  2083 V ActivityManager: Got obituary of 3241:de.schmetter.haushalt
+12-28 06:09:49.086   624   720 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=0: pkg removed
+12-28 06:09:49.110   624   720 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=0: pkg removed
+12-28 06:09:49.244  1302  1333 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-28 06:09:49.247  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:49.247  1302  1302 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-28 06:09:49.346   624   720 D PackageInstallerSession: Marking session 880496103 as applied
+12-28 06:09:49.349   624   747 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-28 06:09:52.464   624  1010 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:09:52.507   624   696 I ActivityManager: Start proc 4674:de.schmetter.haushalt/u0a216 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:09:53.361   624   696 I ActivityManager: Start proc 4697:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:09:53.993   624   684 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +1s553ms

@@ -1,0 +1,4 @@
+vorher versionName=1.0.1
+nach Erlaubnis und Zurück: versionName=1.0.2
+vorne:       topResumedActivity=ActivityRecord{213159268 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+EINTRAG FEHLT
