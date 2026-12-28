@@ -26,9 +26,8 @@ export function picStore(N) {
   return { list: () => [...ids()], save: (id, b) => { const ok = N.picSave(id, b); if (ok) ids().add(id); return ok; }, read: id => N.picRead(id), del: id => { N.picDelete(id); ids().delete(id); }, url: id => '/pics/' + id + '.jpg' };
 }
 
-const blobB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
-async function shrink(file, N) {
-  if (N) return N.toJpeg(await blobB64(file)); // Android liest auch HEIC und braucht bei großen Fotos weniger Speicher
+// Nur im Browser. Auf dem Handy verkleinert Android die Bilder, siehe MainActivity.
+async function shrink(file) {
   const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
   cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
   return cv.toDataURL('image/jpeg', .82).split(',')[1];
@@ -110,7 +109,7 @@ ${show.map(card).join('') || `<p class="soft tnone">${filter === 'done' ? 'Noch 
   async function addPics(id, files) {
     let bad = 0, ok = 0;
     if (files.length) toast(files.length > 1 ? `${files.length} Bilder werden eingefügt …` : 'Bild wird eingefügt …');
-    for (const f of files) { await new Promise(r => setTimeout(r, 30)); let b = null; try { b = await shrink(f, N); } catch (e) { console.error(e); } b && storePic(id, b) ? ok++ : bad++; }
+    for (const f of files) { await new Promise(r => setTimeout(r, 30)); let b = null; try { b = await shrink(f); } catch (e) { console.error(e); } b && storePic(id, b) ? ok++ : bad++; }
     if (bad) toast(bad === 1 ? 'Ein Bild ließ sich nicht einfügen.' : `${bad} Bilder ließen sich nicht einfügen.`); else if (ok) toast(ok > 1 ? 'Bilder eingefügt.' : 'Bild eingefügt.');
     x.soft();
   }
@@ -119,9 +118,11 @@ ${show.map(card).join('') || `<p class="soft tnone">${filter === 'done' ? 'Noch 
     put({ id: pid, k: 'pic', t: id, at: Date.now() }); return true;
   }
   // Auch nach einem Neustart: Android beendet die App manchmal, während die Kamera offen ist.
-  function takePhotos() {
-    let j, id = null; while (N && (j = N.takePhoto())) { const o = JSON.parse(j); if (o.data && storePic(o.t, o.data)) id = o.t; else toast('Das Foto ließ sich nicht einfügen.'); }
-    if (id) { x.show(); open = id; render(); toast('Foto eingefügt.'); }
+  async function takePhotos(startup) {
+    let j, id = null, ok = 0, bad = 0;
+    while (N && (j = N.takePhoto())) { const o = JSON.parse(j); if (o.data && storePic(o.t, o.data)) { id = o.t; ok++; } else bad++; x.soft(); await new Promise(r => setTimeout(r, 20)); }
+    if (id && startup) { x.show(); open = id; render(); }
+    if (bad) toast(bad === 1 ? 'Ein Bild ließ sich nicht einfügen.' : `${bad} Bilder ließen sich nicht einfügen.`); else if (ok) toast(ok > 1 ? `${ok} Bilder eingefügt.` : 'Bild eingefügt.');
   }
   function viewer(at) {
     const have = new Set(pics.list()), all = picsOf(open), l = all.filter(q => have.has(q.id));
@@ -139,7 +140,7 @@ ${show.map(card).join('') || `<p class="soft tnone">${filter === 'done' ? 'Noch 
     dcolor: e => { draft.color = e.v; redrawComposer(); }, dprio: e => { draft.prio = +e.v; redrawComposer(); },
     tprio: e => { flush(); save(open, { prio: +e.v }); render(); }, tcolor: e => { flush(); save(open, { color: e.v }); render(); }, tdue: e => { flush(); save(open, { due: e.v }); render(); },
     tcam: () => { flush(); N ? N.capture(open) : chooseFile('image/*', f => addPics(open, f)); },
-    tgal: () => { flush(); const id = open; chooseFile('image/*', f => addPics(id, f), true); },
+    tgal: () => { flush(); const id = open; N ? N.pick(id) : chooseFile('image/*', f => addPics(id, f), true); },
     tview: e => { flush(); viewer(+e.v); },
     tpicdel: () => { const s = $('.vs'), f = s.children[Math.round(s.scrollLeft / s.clientWidth)], q = f && S().recs[f.dataset.id]; if (q) confirmSheet('Bild löschen?', 'Es verschwindet auf beiden Handys.', 'Löschen', () => { picGone(q); closeSheet(); }); },
     tdel: () => { flush(); const t = get(open); confirmSheet('Aufgabe löschen?', `„${t.title}“ verschwindet mit Notizen und Bildern auf beiden Handys.`, 'Löschen', () => { const id = open; open = null; const ph = picsOf(id); del(id, ...ph.map(q => q.id)); ph.forEach(q => pics.del(q.id)); closeSheet(); toast('Gelöscht.'); }); },

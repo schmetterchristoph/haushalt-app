@@ -400,4 +400,4 @@ document.addEventListener('change', ev => {
   if (t.id === 'e-name' && !E.catSet && E.dir === 'out' && t.value) { const g = C.categorize(t.value, '', -1); if (g !== 'sonstiges') { E.cat = g; $('#e-cat').value = g; } }
 });
 
-render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(); greetUpdate();
+render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); greetUpdate();

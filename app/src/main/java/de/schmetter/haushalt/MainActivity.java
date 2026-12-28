@@ -52,11 +52,13 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Locale;
 
 /** Dünne Hülle: zeigt die Oberfläche aus den Assets und stellt Speicher, Dateien, Kamera und Updates bereit. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5;
+    private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5, GALLERY = 6;
     private static final int PIC_SIZE = 1600;
 
     private WebView web;
@@ -70,6 +72,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) photoFor = state.getString("photoFor");
         updater = new Updater(this, this::updateEvent);
         pics = dir(getFilesDir(), "pics"); // Bilder zu Aufgaben
         shots = dir(getCacheDir(), "photo"); // dorthin schreibt die Kamera-App
@@ -121,16 +124,7 @@ public class MainActivity extends Activity {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = cb;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                boolean many = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
-                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
-                String[] types = p.getAcceptTypes();
-                if (types.length > 0 && types[0].startsWith("image/")) {
-                    i.setType("image/*");
-                    if (Build.VERSION.SDK_INT >= 33) { // Fotoauswahl von Android, braucht keine Freigabe
-                        i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
-                        if (many) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit());
-                    }
-                }
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try {
                     startActivityForResult(i, FILES);
                 } catch (ActivityNotFoundException e) {
@@ -157,6 +151,12 @@ public class MainActivity extends Activity {
         });
         if (state == null) readShared(getIntent());
         web.loadUrl("https://" + HOST + "/assets/www/index.html");
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("photoFor", photoFor);
     }
 
     @Override
@@ -205,13 +205,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         if (code == FILES && chooser != null) {
-            Uri[] uris = null;
-            if (result == RESULT_OK && data != null) {
-                if (data.getClipData() != null) {
-                    uris = new Uri[data.getClipData().getItemCount()];
-                    for (int i = 0; i < uris.length; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
-                } else if (data.getData() != null) uris = new Uri[]{data.getData()};
-            }
+            Uri[] uris = result == RESULT_OK ? uris(data) : null;
             chooser.onReceiveValue(uris);
             chooser = null;
         } else if (code == EXPORT && result == RESULT_OK && data != null && exportText != null) {
@@ -226,6 +220,9 @@ public class MainActivity extends Activity {
             File[] l = shots.listFiles();
             if (l != null) for (File f : l) if (result != RESULT_OK || f.length() == 0 || !f.renameTo(new File(taken, f.getName()))) f.delete();
             js("photo", null);
+        } else if (code == GALLERY) {
+            Uri[] l = result == RESULT_OK ? uris(data) : null;
+            if (l != null && photoFor != null) fetch(photoFor, l);
         } else if (code == Updater.INSTALL) {
             updater.onPermissionResult();
         }
@@ -235,6 +232,50 @@ public class MainActivity extends Activity {
         File d = new File(parent, name);
         d.mkdirs();
         return d;
+    }
+
+    private static Uri[] uris(Intent data) {
+        if (data == null) return null;
+        ClipData c = data.getClipData();
+        if (c == null) return data.getData() == null ? null : new Uri[]{data.getData()};
+        Uri[] l = new Uri[c.getItemCount()];
+        for (int i = 0; i < l.length; i++) l[i] = c.getItemAt(i).getUri();
+        return l;
+    }
+
+    /** Fotoauswahl von Android. Sie braucht keine Freigabe, die App sieht nur die gewählten Bilder. */
+    private void pick(String todo) {
+        photoFor = todo;
+        Intent i;
+        if (Build.VERSION.SDK_INT >= 33) i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*").putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit());
+        else i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(i, GALLERY);
+        } catch (ActivityNotFoundException e) {
+            js("toast", "Auf diesem Handy fehlt eine Galerie-App.");
+        }
+    }
+
+    /** Kopiert die gewählten Bilder selbst: Die WebView kann sie je nach Android-Version nicht lesen. */
+    private void fetch(String todo, Uri[] l) {
+        js("toast", l.length > 1 ? l.length + " Bilder werden eingefügt …" : "Bild wird eingefügt …");
+        new Thread(() -> {
+            int bad = 0;
+            long now = System.currentTimeMillis();
+            for (int n = 0; n < l.length; n++) {
+                File tmp = new File(getCacheDir(), "galerie.tmp");
+                try (InputStream in = getContentResolver().openInputStream(l[n]); OutputStream o = new FileOutputStream(tmp)) {
+                    byte[] b = new byte[65536];
+                    for (int k; (k = in.read(b)) > 0; ) o.write(b, 0, k);
+                    if (!tmp.renameTo(new File(taken, todo + "-" + now + String.format(Locale.ROOT, "%04d", n) + ".jpg"))) bad++;
+                } catch (Exception e) {
+                    Log.e("Haushalt", "Bild nicht lesbar", e);
+                    bad++;
+                }
+            }
+            if (bad > 0) js("toast", bad == 1 ? "Ein Bild ließ sich nicht einfügen." : bad + " Bilder ließen sich nicht einfügen.");
+            js("photo", null);
+        }).start();
     }
 
     /** Öffnet die Kamera-App. Der Dateiname merkt sich die Aufgabe, falls Android die App währenddessen beendet. */
@@ -439,13 +480,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String toJpeg(String data) {
-            return jpeg(Base64.decode(data, Base64.DEFAULT));
+        public void capture(String todo) {
+            if (todo.matches("[a-z0-9]{1,40}")) runOnUiThread(() -> MainActivity.this.capture(todo));
         }
 
         @JavascriptInterface
-        public void capture(String todo) {
-            if (todo.matches("[a-z0-9]{1,40}")) runOnUiThread(() -> MainActivity.this.capture(todo));
+        public void pick(String todo) {
+            if (todo.matches("[a-z0-9]{1,40}")) runOnUiThread(() -> MainActivity.this.pick(todo));
         }
 
         /** Nächstes fertiges Foto mit der Aufgabe, zu der es gehört. */
@@ -453,6 +494,7 @@ public class MainActivity extends Activity {
         public synchronized String takePhoto() {
             File[] l = taken.listFiles();
             if (l == null || l.length == 0) return null;
+            Arrays.sort(l);
             String data = null;
             try (InputStream in = new FileInputStream(l[0])) {
                 data = jpeg(readAll(in, 100_000_000));
@@ -460,7 +502,7 @@ public class MainActivity extends Activity {
             }
             l[0].delete();
             try {
-                return new JSONObject().put("t", l[0].getName().replace(".jpg", "")).put("data", data).toString();
+                return new JSONObject().put("t", l[0].getName().split("[-.]")[0]).put("data", data).toString();
             } catch (Exception e) {
                 return null;
             }

@@ -16,10 +16,10 @@ pics() { adb shell "run-as $P ls files/pics 2>/dev/null; su 0 ls /data/data/$P/f
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; sleep 20; adb logcat -c
 adb install "$O/app.apk"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; shot 1-start
-tap "ToDo"; tap "d-title|Neue Aufgabe|android.widget.EditText"; adb shell input text "Regal"; sleep 1; shot 2-eintragen; tap "Aufgabe eintragen"; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+tap "ToDo"; tap "d-title|Neue Aufgabe|android.widget.EditText"; adb shell input text "Regal"; sleep 1; shot 2-eintragen; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
 ui | grep -q 'ToDo' && ui | grep -q "Priorit" || tap "ToDo"
 shot 3-liste
-tap "Regal(?! erledigt)[^\"]*"; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1; shot 4-detail
+tap "Regal(?! erledigt)[^\"]*"; sleep 1; shot 14-kopf; adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1; shot 4-detail
 tap "Kamera"; sleep 3; shot 5-freigabe; tap "(?i)(while using the app|allow|only this time)" 2; sleep 6; shot 6-kamera
 for _ in 1 2 3; do tap "(?i)(next|got it|deny|skip|don.t allow|while using the app)" 1; done; shot 7-kamera
 tap "[^\"]*shutter[^\"]*|(?i)take photo|(?i)shutter" 3 || adb shell input keyevent 27; sleep 6; shot 8-foto
