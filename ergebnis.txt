@@ -1,0 +1,19 @@
+nicht gefunden: ToDo
+nicht gefunden: Neue Aufgabe
+nicht gefunden: Aufgabe eintragen
+nicht gefunden: ToDo
+nicht gefunden: (?s)Regal(?! erledigt).*
+nicht gefunden: Kamera
+nicht gefunden: (?i)(while using the app|allow|only this time)
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+nicht gefunden: .*shutter.*|(?i)take photo|(?i)shutter
+nicht gefunden: .*done_button|(?i)done|(?i)ok
+Bilder nach Kamera: 0
+nicht gefunden: Galerie
+nicht gefunden: (?i)(photo taken.*|.*icon_thumbnail|a.png)
+nicht gefunden: (?i)(add|done|select|open|hinzufügen).*
+Bilder nach Galerie: 0
+nicht gefunden: ToDo
+AUFGABE FEHLT
