@@ -1,0 +1,10 @@
+nicht gefunden: Von Hand eintragen
+nicht gefunden: Speichern
+vorher versionName=1.0.1
+nicht gefunden: Jetzt aktualisieren
+nicht gefunden: Allow from this source
+nach Erlaubnis und Zurück: versionName=1.0.1
+nicht gefunden: Update|UPDATE|Install
+nach Dialog: versionName=1.0.1
+vorne:     mResumedActivity: ActivityRecord{14a8943 u0 de.schmetter.haushalt/.MainActivity t9}
+EINTRAG FEHLT
