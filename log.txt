@@ -1,0 +1,28 @@
+12-28 06:08:59.172   554  2127 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2394)
+12-28 06:08:59.172   554  2127 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2143)
+12-28 06:08:59.172   554  2127 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:1977)
+12-28 06:09:00.299   554   611 D PackageInstallerSession: Marking session 804033470 as applied
+12-28 06:09:00.518   554  2127 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:09:00.591   554   588 I ActivityManager: Start proc 3668:de.schmetter.haushalt/u0a209 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:09:01.435   554   588 I ActivityManager: Start proc 3703:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:09:02.002   554   574 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +1s484ms
+12-28 06:09:07.248  1345  1361 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-28 06:09:23.153  1345  1361 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-28 06:09:24.407  1345  1361 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-28 06:09:38.759   554  1577 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2394)
+12-28 06:09:38.759   554  1577 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2143)
+12-28 06:09:38.759   554  1577 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:462)
+12-28 06:09:38.843   554   587 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=-1: installPackageLI
+12-28 06:09:38.849   554   587 I ActivityManager: Killing 3668:de.schmetter.haushalt/u0a209 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-28 06:09:38.857   554   587 W ActivityTaskManager: Force removing ActivityRecord{cc822dc u0 de.schmetter.haushalt/.MainActivity t8 f}}: app died, no saved state
+12-28 06:09:38.974   554   578 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-28 06:09:38.984   554  2124 V ActivityManager: Got obituary of 3668:de.schmetter.haushalt
+12-28 06:09:39.443   554   578 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-28 06:09:40.233   554   611 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=0: pkg removed
+12-28 06:09:40.346   554   611 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=0: pkg removed
+12-28 06:09:40.482   554   611 D PackageInstallerSession: Marking session 432468413 as applied
+12-28 06:09:40.504   554   633 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-28 06:09:44.192   554  2124 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-28 06:09:44.213   554   588 I ActivityManager: Start proc 4393:de.schmetter.haushalt/u0a209 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-28 06:09:44.907   554  1576 I ActivityManager: Start proc 4416:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-28 06:09:45.231   554   574 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +1s45ms
