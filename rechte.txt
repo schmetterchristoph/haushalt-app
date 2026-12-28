@@ -1,0 +1,5 @@
+package: de.schmetter.haushalt
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CAMERA'
+permission: de.schmetter.haushalt.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='de.schmetter.haushalt.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
