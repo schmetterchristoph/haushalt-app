@@ -538,6 +538,20 @@ function singles(recs, dir, { cash = true } = {}) {
 export const everyday = (recs, opts) => singles(recs, 'out', opts);
 export const oneOffIncome = (recs, opts) => singles(recs, 'in', opts);
 
+// Alle Eingänge mit Datum, auch die regelmäßigen. Von Hand eingetragene regelmäßige Einnahmen ohne Kontoumsatz
+// erscheinen ab ihrem eingetragenen Zahltag bis heute und sind mit plan markiert.
+export function received(recs, today) {
+  const out = singles(recs.filter(r => r.k !== 'fix'), 'in'), real = [...out];
+  for (const f of recs.filter(r => r.k === 'fix' && r.dir === 'in' && r.last)) {
+    if (f.key && real.some(e => e.key === f.key)) continue;
+    for (let i = 0, d = f.last; d <= today && i < 1200; i++, d = f.interval === 'w' ? new Date((days(f.last) + i * 7) * 864e5).toISOString().slice(0, 10) : addMonths(f.last, f.interval * i)) {
+      const j = real.findIndex(e => near(e.amount, f.amount, 0.05) && Math.abs(days(e.date) - days(d)) <= 5);
+      if (j >= 0) real.splice(j, 1); else out.push({ ...f, date: d, plan: true });
+    }
+  }
+  return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
+
 export const BIG = 50000; // Einzelposten ab 500 € werden auf 12 Monate verteilt statt hochgerechnet.
 
 export function totals(recs, today, opts) {

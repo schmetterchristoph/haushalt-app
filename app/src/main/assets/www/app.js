@@ -110,7 +110,7 @@ const VIEW = {
     const f = fc[pickM], tr = (n, a, b, c = '') => `<tr class="${c}"><td>${n}</td><td>${eur0(a)}</td><td>${eur0(b)}</td></tr>`;
     const soon = by('fix').filter(x => x.dir === 'out' && x.interval !== 'w' && x.interval !== 1 && x.last).map(x => ({ x, d: C.nextDue(x, today()) })).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 4);
     return updateBox() + `<section class="hero"><div class="big"><div><span>Kosten im Monat</span><b>${eur0(t.totalM)}</b></div><div><span>Kosten im Jahr</span><b>${eur0(t.totalY)}</b></div></div>
-<table><tr><th></th><th>Monat</th><th>Jahr</th></tr>${tr('Fixkosten', t.fixM, t.fixY)}${tr(t.avgMonths > 1 ? `Alltag (Ø ${t.avgMonths} Monate)` : 'Alltag', t.varM, t.varY)}${t.inY ? tr('Einnahmen', t.inM, t.inY) + tr(t.inY >= t.totalY ? 'Bleibt übrig' : 'Fehlt', Math.abs(t.inM - t.totalM), Math.abs(t.inY - t.totalY), 'left') : ''}</table></section>
+<table><tr><th></th><th>Monat</th><th>Jahr</th></tr>${tr('Fixkosten', t.fixM, t.fixY)}${tr(t.avgMonths > 1 ? `Alltag (Ø ${t.avgMonths} Monate)` : 'Alltag', t.varM, t.varY)}${t.inY ? tr('<button>Einnahmen <span aria-hidden="true">›</span></button>', t.inM, t.inY, 'tap" data-a="income') + tr(t.inY >= t.totalY ? 'Bleibt übrig' : 'Fehlt', Math.abs(t.inM - t.totalM), Math.abs(t.inY - t.totalY), 'left') : ''}</table></section>
 ${t.cats.length ? catCard(t.cats) : ''}
 ${t.fixY ? `<section class="card"><h2>Fixkosten der nächsten 12 Monate</h2><div class="legend"><span><i></i>Laufend</span><span><i class="e"></i>Quartal, Halbjahr, Jahr</span></div>
 <div class="chart">${fc.map((x, i) => `<button data-a="pickm" data-v="${i}" class="${i === pickM ? 'on' : ''}" aria-label="${mLong(x.month)}: ${eur0(x.base + x.extra)}">${x.extra ? `<i class="e" style="height:${x.extra / max * 92}%"></i>` : ''}<i style="height:${x.base / max * 92}%"></i></button>`).join('')}</div>
@@ -317,6 +317,13 @@ const A = {
   cat: e => {
     const fx = by('fix').filter(f => f.dir === 'out' && f.cat === e.v), ev = C.everyday(live, opts()).filter(x => x.cat === e.v).slice(0, 40);
     sheet(cat(e.v)[0], (fx.length ? `<h3>Fixkosten</h3>${fx.map(f => row(f, C.INTERVALS[f.interval], eur(f.amount))).join('')}` : '') + (ev.length ? `<h3 style="margin-top:14px">Letzte Buchungen</h3>${ev.map(x => row(x, dShort(x.date), eur(x.amount))).join('')}` : ''));
+  },
+  income: () => {
+    const fx = by('fix').filter(f => f.dir === 'in').sort((a, b) => b.amount - a.amount), months = new Map();
+    for (const e of C.received(live, today())) { const m = e.date.slice(0, 7); months.has(m) ? months.get(m).push(e) : months.set(m, [e]); }
+    const how = e => e.plan ? ', laut Eintrag' : e.k === 'tx' ? ', vom Konto' : '';
+    sheet('Einnahmen', [...months].map(([m, l]) => `<section class="inc"><div class="head"><h3>${mLong(m)}</h3><b class="nw">${eur(l.reduce((a, e) => a + e.amount, 0))}</b></div>${l.map(e => row(e, dFmt(e.date, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) + how(e), eur(e.amount))).join('')}</section>`).join('')
+      + (fx.length ? `<section class="inc"><h3>Regelmäßig</h3>${fx.map(f => row(f, C.INTERVALS[f.interval] + (f.last ? ', nächste am ' + dFmt(C.nextDue(f, today()), { day: '2-digit', month: '2-digit' }) : ', ohne Datum'), eur(f.amount))).join('')}</section>` : ''));
   },
   import: () => chooseFile('*/*', readFiles, true), accept,
   undo: e => { const i = S.recs[e.id]; confirmSheet('Kontoauszug entfernen?', `Die Buchungen aus „${i.name}“ verschwinden auf beiden Handys. Übernommene Fixkosten bleiben.`, 'Entfernen', () => { del(i.id, ...by('tx').filter(t => t.imp === i.id).map(t => t.id)); closeSheet(); }); },
