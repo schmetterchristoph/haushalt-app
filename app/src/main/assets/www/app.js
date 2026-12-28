@@ -49,7 +49,9 @@ setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 
 // ---------- Update ----------
 let upd = null, updState = null, updAt = 0;
+const selfUpdate = !N || N.selfUpdate(); // im Play Store kommen Updates von dort
 async function checkUpdate(loud) {
+  if (!selfUpdate) return;
   if (!loud && Date.now() - updAt < 30 * 60000) return;
   try {
     const r = await Y.latestRelease(APP_REPO); updAt = Date.now();
@@ -136,7 +138,7 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 <section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button></section>
-<section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p><button class="btn alt" data-a="chkupd">Nach Update suchen</button></section>`;
+<section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
 };
 

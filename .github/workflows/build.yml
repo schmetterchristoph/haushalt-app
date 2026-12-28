@@ -1,7 +1,7 @@
 name: App bauen
 on:
   push:
-    branches: [main]
+    branches: [main, playstore]
     paths-ignore: ['**.md', '.github/workflows/emulator.yml', 'tools/emulator.sh', 'tools/publish.sh']
   workflow_dispatch:
 permissions:
@@ -16,13 +16,14 @@ jobs:
       - run: npm ci --prefix tools && npm test
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: APK bauen (noch ohne Signatur)
+      - name: APK und Play-Store-Paket bauen (noch ohne Signatur)
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          ./gradlew --no-daemon lintRelease assembleRelease
+          ./gradlew --no-daemon lintGithubRelease lintPlayRelease assembleGithubRelease bundlePlayRelease
           mkdir out
-          mv app/build/outputs/apk/release/*.apk out/unsigniert.apk
+          mv app/build/outputs/apk/github/release/*.apk out/unsigniert.apk
+          mv app/build/outputs/bundle/playRelease/*.aab out/play.aab
           cp "$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/lib/apksigner.jar" out/
           echo "${{ github.sha }} ${{ github.run_number }}" > out/build.txt
       - name: Ergebnis im Zweig "build" ablegen

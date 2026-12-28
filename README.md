@@ -12,6 +12,12 @@ Android-App für die gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelaus
 2. `SIGNATUR=<Ordner mit signatur.jks und signatur-passwort.txt> tools/publish.sh "Was ist neu"` signiert sie und legt sie mit `version.json` im Zweig `apk` ab.
 3. Die App liest `version.json`, zeigt das Update an und installiert es per Knopf.
 
+### Play Store
+
+Es gibt zwei Fassungen: `github` mit eigenem Update-Knopf und `play` ohne, weil Google Play eigene Updates verbietet. Derselbe Build legt auch `play.aab` im Zweig `build` ab. `SIGNATUR=<Ordner mit upload.jks und upload-passwort.txt> tools/play.sh` signiert es mit dem Upload-Schlüssel. Hochgeladen wird die Datei von Hand in der Play Console.
+
+Google signiert die Play-Fassung mit einem eigenen Schlüssel. Ein Wechsel zwischen den Fassungen geht deshalb nur über Sicherung speichern, deinstallieren, neu installieren, Sicherung laden.
+
 Der Signierschlüssel liegt nie in diesem öffentlichen Repository. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
 
 Gemeinsame Daten liegen verschlüsselt (AES-256-GCM) in einem separaten privaten Repository. In diesem Repository stehen keine persönlichen Daten.

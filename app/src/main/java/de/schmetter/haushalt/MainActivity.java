@@ -12,7 +12,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
-import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
@@ -26,7 +25,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -41,26 +39,25 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 
 /** Dünne Hülle: zeigt die Oberfläche aus den Assets und stellt Speicher, Dateien, Kamera und Updates bereit. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int FILES = 1, EXPORT = 2, INSTALL = 3, CAMERA = 4;
+    private static final int FILES = 1, EXPORT = 2, CAMERA = 4;
 
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest cameraRequest;
     private String exportText;
-    private volatile boolean downloading;
+    private Updater updater;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        updater = new Updater(this, this::updateEvent);
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
         FrameLayout root = new FrameLayout(this);
@@ -193,8 +190,8 @@ public class MainActivity extends Activity {
                 js("toast", "Die Sicherung konnte nicht gespeichert werden.");
             }
             exportText = null;
-        } else if (code == INSTALL && getPackageManager().canRequestPackageInstalls()) {
-            install();
+        } else if (code == Updater.INSTALL) {
+            updater.onPermissionResult();
         }
     }
 
@@ -250,56 +247,6 @@ public class MainActivity extends Activity {
             js("update", new JSONObject().put("state", state).put("pct", pct).put("msg", msg));
         } catch (Exception ignored) {
         }
-    }
-
-    private File apk() {
-        return new File(new File(getCacheDir(), "update"), "haushalt.apk");
-    }
-
-    private void download(String url) {
-        File f = apk(), part = new File(f.getPath() + ".part");
-        try {
-            URL u = new URL(url);
-            if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
-            f.getParentFile().mkdirs();
-            f.delete();
-            HttpURLConnection c = (HttpURLConnection) u.openConnection();
-            c.setConnectTimeout(20000);
-            c.setReadTimeout(30000);
-            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
-            long total = c.getContentLengthLong(), done = 0;
-            int last = -1;
-            try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(part)) {
-                byte[] b = new byte[65536];
-                for (int n; (n = in.read(b)) > 0; ) {
-                    o.write(b, 0, n);
-                    done += n;
-                    int p = total > 0 ? (int) (done * 100 / total) : 50;
-                    if (p != last) updateEvent("progress", last = p, "");
-                }
-            }
-            if (total > 0 && done != total) throw new IOException("unvollständig");
-            PackageInfo info = getPackageManager().getPackageArchiveInfo(part.getPath(), 0);
-            if (info == null || !getPackageName().equals(info.packageName)) throw new IOException("Paket");
-            if (!part.renameTo(f)) throw new IOException("Speicher");
-            updateEvent("done", 100, "");
-            runOnUiThread(this::install);
-        } catch (Exception e) {
-            part.delete();
-            updateEvent("error", 0, "Das Update konnte nicht geladen werden. Versuch es später noch einmal.");
-        } finally {
-            downloading = false;
-        }
-    }
-
-    private void install() {
-        if (!apk().exists()) return;
-        if (!getPackageManager().canRequestPackageInstalls()) {
-            startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), INSTALL);
-            return;
-        }
-        Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", apk());
-        startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
     private class Bridge {
@@ -362,10 +309,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void update(String url) {
-            if (downloading) return;
-            downloading = true;
-            updateEvent("progress", 0, "");
-            new Thread(() -> download(url)).start();
+            updater.start(url);
+        }
+
+        /** Im Play Store kommen Updates von Google, dort zeigt die App keine eigenen an. */
+        @JavascriptInterface
+        public boolean selfUpdate() {
+            return Updater.ENABLED;
         }
 
         @JavascriptInterface
