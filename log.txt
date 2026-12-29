@@ -1,0 +1,83 @@
+12-29 07:57:08.382   647  1172 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2651)
+12-29 07:57:08.382   647  1172 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2401)
+12-29 07:57:08.382   647  1172 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:2345)
+12-29 07:57:11.295   647   704 D PackageInstallerSession: Marking session 113584486 as applied
+12-29 07:57:11.858   647  1359 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{99708201 u0 de.schmetter.haushalt/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:57:11.866   647  1359 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (com.android.shell) (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:57:12.350   647   678 I ActivityManager: Start proc 2999:de.schmetter.haushalt/u0a234 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:57:13.893   647   678 I ActivityManager: Start proc 3047:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for bound-service {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:57:14.416   647   668 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +3s11ms
+12-29 07:57:20.123  3321  3321 D nativeloader: Configuring clns-shared-9 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=37, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-29 07:57:20.472  1310  1347 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:57:20.475  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:20.476  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:20.793  1310  1347 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:57:20.794  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:20.794  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:24.598   647   677 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 07:57:24.598   647   677 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 07:57:29.683   647  3786 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 07:57:29.683   647  3786 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 07:57:31.759  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:31.760  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:38.872  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:38.874  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:42.463  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:42.463  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.527  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.527  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.717  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.718  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.819  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.822  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.799  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.806  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:50.127  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:50.128  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.254  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.254  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.312  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.312  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.372  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:56.374  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:57.510  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:57.514  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:59.147  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:59.148  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:58:14.470   647  1963 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{152639020 u0 de.schmetter.haushalt/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:58:14.471   647  1963 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (com.android.shell) (BAL_ALLOW_PERMISSION) result code=3
+12-29 07:58:43.674   647  1949 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{47539694 u0 com.android.settings/.Settings$ManageAppExternalSourcesActivity t-1} display-area-from-source=DefaultTaskDisplayArea@61235058 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-source=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:58:43.674   647  1949 I ActivityTaskManager: START u0 {act=android.settings.MANAGE_UNKNOWN_APP_SOURCES dat=package: xflg=0x4 cmp=com.android.settings/.Settings$ManageAppExternalSourcesActivity} with LAUNCH_MULTIPLE from uid 10234 (de.schmetter.haushalt) (rr=99708201) (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 07:58:43.909   647  1956 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{231295776 u0 com.android.settings/.spa.SpaActivity t-1} display-area-from-source=DefaultTaskDisplayArea@61235058 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-source=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:58:59.690   647  1949 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{260520377 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStart t-1} display-area-from-source=DefaultTaskDisplayArea@61235058 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-source=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:58:59.690   647  1949 I ActivityTaskManager: START u0 {act=android.intent.action.INSTALL_PACKAGE dat=content://de.schmetter.haushalt.files/... typ=application/vnd.android.package-archive flg=0x1 xflg=0x4 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart} with LAUNCH_MULTIPLE from uid 10234 (de.schmetter.haushalt) (sr=99708201) (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 07:58:59.836  3321  3321 D PackageInstaller: Use PIA V2
+12-29 07:58:59.877   647  1986 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{88713445 u0 com.google.android.packageinstaller/com.android.packageinstaller.v2.ui.InstallLaunch t-1} display-area-from-source=DefaultTaskDisplayArea@61235058 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-source=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:58:59.877   647  1986 I ActivityTaskManager: START u0 {act=android.intent.action.INSTALL_PACKAGE dat=content://de.schmetter.haushalt.files/... typ=application/vnd.android.package-archive flg=0x2000001 xflg=0x4 cmp=com.google.android.packageinstaller/com.android.packageinstaller.v2.ui.InstallLaunch (has extras)} with LAUNCH_MULTIPLE from uid 10120 (com.google.android.packageinstaller) (sr=260520377) (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 07:58:59.964  1310  1347 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:58:59.965  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:58:59.965  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:59:23.753   647   743 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2651)
+12-29 07:59:23.753   647   743 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2401)
+12-29 07:59:23.753   647   743 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:461)
+12-29 07:59:24.407   647   671 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{56568817 u0 com.android.systemui/com.android.wm.shell.packageupdate.PackageUpdateActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:59:24.408   647   671 I ActivityManager: Force stopping de.schmetter.haushalt appid=10234 user=0: killDueToPackageUpdate
+12-29 07:59:24.418   647   671 I ActivityManager: Killing 2999:de.schmetter.haushalt/u0a234 (adj 101): stop de.schmetter.haushalt due to killDueToPackageUpdate
+12-29 07:59:24.419   647   671 W ActivityTaskManager: Force removing ActivityRecord{99708201 u0 de.schmetter.haushalt/.MainActivity t8 f}}: app died, no saved state
+12-29 07:59:24.429   647   672 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-29 07:59:24.558   647  1971 V ActivityManager: Got obituary of 2999:de.schmetter.haushalt
+12-29 07:59:24.665   647   672 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-29 07:59:24.672   647   704 I ActivityManager: Force stopping de.schmetter.haushalt appid=10234 user=0: pkg removed
+12-29 07:59:24.726   647   704 I ActivityManager: Force stopping de.schmetter.haushalt appid=10234 user=0: pkg removed
+12-29 07:59:25.226   647   704 D PackageInstallerSession: Marking session 2018627161 as applied
+12-29 07:59:25.470   647   678 I ActivityManager: Start proc 5350:de.schmetter.haushalt/u0a234 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:59:25.517   647   671 W ActivityTaskManager: startActivity called from non-Activity context; forcing Intent.FLAG_ACTIVITY_NEW_TASK for: Intent { flg=0x8000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity }
+12-29 07:59:25.536   647   671 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{152392821 u0 de.schmetter.haushalt/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:59:25.536   647   671 I ActivityTaskManager: START u0 {flg=0x8000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10189 (com.android.systemui) (realCallingUid=1000) (BAL_ALLOW_PERMISSION [realCaller]) result code=0
+12-29 07:59:25.547  3321  3321 D PackageInstaller: Use PIA V2
+12-29 07:59:25.638  1310  1347 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:59:25.640  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:59:25.640  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:59:26.130   647   678 I ActivityManager: Start proc 5415:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for bound-service {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:59:34.150   647  2036 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{8ae21ba #8 type=standard A=10234:de.schmetter.haushalt} activity=ActivityRecord{204814629 u0 de.schmetter.haushalt/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@61235058 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@61235058 skip-bounds-fullscreen
+12-29 07:59:34.150   647  2036 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (com.android.shell) (BAL_ALLOW_PERMISSION) result code=3
