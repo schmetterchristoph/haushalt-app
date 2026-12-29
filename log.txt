@@ -1,0 +1,27 @@
+12-29 07:52:26.984   556  1970 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2394)
+12-29 07:52:26.984   556  1970 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2143)
+12-29 07:52:26.984   556  1970 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:1977)
+12-29 07:52:28.445   556   614 D PackageInstallerSession: Marking session 179995766 as applied
+12-29 07:52:28.596   556  1970 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:52:28.785   556   590 I ActivityManager: Start proc 3678:de.schmetter.haushalt/u0a209 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:52:29.871   556   590 I ActivityManager: Start proc 3724:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:52:30.602   556   577 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +2s40ms
+12-29 07:52:35.316  1367  1373 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-29 07:53:30.642   556  1965 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-29 07:53:30.675  1367  1373 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-29 07:54:19.967   556  1973 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2394)
+12-29 07:54:19.967   556  1973 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2143)
+12-29 07:54:19.967   556  1973 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:462)
+12-29 07:54:19.994   556   589 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=-1: installPackageLI
+12-29 07:54:19.999   556   589 I ActivityManager: Killing 3678:de.schmetter.haushalt/u0a209 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-29 07:54:20.063   556   589 W ActivityManager: Exception when unbinding service de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0
+12-29 07:54:20.073   556   589 W ActivityTaskManager: Force removing ActivityRecord{658c569 u0 de.schmetter.haushalt/.MainActivity t8 f}}: app died, no saved state
+12-29 07:54:20.119   556  1972 V ActivityManager: Got obituary of 3678:de.schmetter.haushalt
+12-29 07:54:21.094   556   614 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=0: pkg removed
+12-29 07:54:21.097   556   614 I ActivityManager: Force stopping de.schmetter.haushalt appid=10209 user=0: pkg removed
+12-29 07:54:21.106   556   614 D PackageInstallerSession: Marking session 489659134 as applied
+12-29 07:54:21.108   556   637 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-29 07:54:21.188   556   590 I ActivityManager: Start proc 4595:de.schmetter.haushalt/u0a209 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:54:22.022   556  1968 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:54:22.599   556  1972 I ActivityManager: Start proc 4670:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:54:22.875   556   577 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +851ms
