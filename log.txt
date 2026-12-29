@@ -1,0 +1,1 @@
+12-29 07:53:58.673   554  1917 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=haushalt://bank/... flg=0x14000000 pkg=de.schmetter.haushalt cmp=de.schmetter.haushalt/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 10145 (BAL_ALLOW_VISIBLE_WINDOW) result code=2

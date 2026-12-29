@@ -1,0 +1,3 @@
+    topResumedActivity=ActivityRecord{2c44881 u0 de.schmetter.haushalt/.MainActivity t9}
+NICHT GEFUNDEN: Haushalt öffnen
+    topResumedActivity=ActivityRecord{2c44881 u0 de.schmetter.haushalt/.MainActivity t9}
