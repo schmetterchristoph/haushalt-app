@@ -451,7 +451,7 @@ const A = {
   chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (webOnly()) N.updateWeb(upd.web, upd.sig); else if (N) N.update(upd.url); else window.open(upd.url); },
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
-bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, chooseFile, today, dShort, soft, deliver });
+bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver });
 Object.assign(A, todo.actions, bank.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();

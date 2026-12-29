@@ -1,16 +1,12 @@
 #!/bin/bash
-# Prüft auf echtem Android: Schlüsseldatei wählen, echte Anfrage an Enable Banking (wird abgelehnt), Rückweg aus dem Browser.
+# Prüft auf echtem Android: Schlüssel erzeugen, Code kopieren und teilen, Schlüssel nach Neustart noch da, Rückweg aus dem Browser.
 O=$1; P=de.schmetter.haushalt
 source <(sed -n '/^shot()/,/^}/p' tools/emulator.sh)
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; sleep 20
 adb install "$O/app.apk"
-adb push "$O"/*.pem /sdcard/Download/ >/dev/null
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.pem >/dev/null
 adb logcat -c; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
-tap "Einstellungen"; tap "Einrichten"; shot 1-anleitung
-adb shell input tap 400 1500; sleep 1; shot 2-kopiert
-for _ in 1 2 3 4 5; do adb shell input swipe 500 1900 500 500 300; sleep 1; done; shot 3-unten
-tap "Schlüsseldatei wählen"; sleep 3; shot 4-auswahl; tap 'aaaaaaaa[^"]*pem'; for i in 1 2 3; do sleep 2; shot 5-antwort-$i; done
+tap "Einstellungen"; tap "Bank verbinden"; sleep 6; shot 1-schritt; tap "Code kopieren"; shot 2-kopiert; tap "Code teilen"; sleep 2; shot 3-teilen; adb shell input keyevent 4; sleep 1
+tap "Fertig"; adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; tap "Einstellungen"; tap "Weiter"; sleep 4; shot 4-nach-neustart
 (cd "$O" && python3 -m http.server 8000 >/dev/null 2>&1) & S=$!
 adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
 adb shell am set-debug-app --persistent com.android.chrome
