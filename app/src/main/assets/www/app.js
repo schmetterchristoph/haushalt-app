@@ -87,6 +87,7 @@ const version = () => (N ? { code: N.versionCode(), name: N.versionName() } : { 
 function greetUpdate() {
   const now = version(), before = +localStorage.getItem('version') || now.code;
   localStorage.setItem('version', now.code);
+  if (now.code > before) localStorage.removeItem('updmsg');
   if (now.code > before) toast(`Aktualisiert auf Version ${now.name}.`);
 }
 window.onNative = (type, d) => {

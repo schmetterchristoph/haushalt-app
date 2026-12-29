@@ -2,6 +2,7 @@ package de.schmetter.haushalt;
 
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -170,7 +171,12 @@ class Updater {
         activity.runOnUiThread(() -> {
             try {
                 Uri u = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", apk());
-                activity.startActivity(new Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    activity.startActivity(i);
+                } catch (ActivityNotFoundException e) {
+                    activity.startActivity(i.setAction(Intent.ACTION_VIEW));
+                }
             } catch (Exception e) {
                 Log.e("Haushalt", "Installationsfenster", e);
                 events.on("error", 0, "Das Installationsfenster lässt sich nicht öffnen. " + e);
@@ -235,6 +241,6 @@ class Updater {
         if (asked) {
             activity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean("fenster", true).apply();
             events.on("error", 0, "Das Update wurde abgebrochen. Fragt Play Protect nach, wähle „App scannen“. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
-        } else window("Die direkte Installation hat nicht geklappt. Bestätige das Update bitte im Installationsfenster von Android." + detail);
+        } else window("Android hat die direkte Installation nicht zugelassen, meist wegen Play Protect. Bestätige das Update bitte im Installationsfenster von Android." + detail);
     }
 }
