@@ -20,6 +20,7 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          export HUELLE=$(tools/huelle.sh)
           ./gradlew --no-daemon lintGithubRelease lintPlayRelease assembleGithubRelease bundlePlayRelease
           mkdir out
           mv app/build/outputs/apk/github/release/*.apk out/unsigniert.apk

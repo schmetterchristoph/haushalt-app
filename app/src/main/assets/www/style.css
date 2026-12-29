@@ -137,6 +137,7 @@ ol{padding-left:22px;margin:0 0 14px}li{margin-bottom:8px}
 .sx{flex:none;width:44px;height:50px;margin-right:-10px;display:grid;place-items:center;color:var(--soft)}
 .rh{margin:18px 0 0}.rn{margin:10px 0 8px}
 
+.offscreen{position:fixed;left:-999px;opacity:0}
 /* ---------- Einkaufszettel ---------- */
 .t3{background:#6dbbff;color:var(--tink);animation-delay:.035s}.t3 .nm{font-size:clamp(34px,11.4vw,56px)}
 .slip{display:block;background:#fff;color:var(--tink);border:2.5px solid var(--tink);border-bottom:0;border-radius:14px 14px 0 0;padding:8px 16px 4px}.t3 .slip{margin:18px 26px 0 -4px;transform:rotate(-2.5deg) translateY(8px);margin-top:auto}

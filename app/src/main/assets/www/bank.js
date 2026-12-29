@@ -1,7 +1,7 @@
 // Umsätze über Enable Banking holen. Der Schlüssel gehört dem Nutzer, er liegt nur auf diesem Handy und nie im Quelltext.
 import { parseDate, addMonths, hash } from './core.js';
 
-const PAGE = 'https://schmetterchristoph.github.io/haushalt-app/bank.html', REPO = 'https://github.com/schmetterchristoph/haushalt-app';
+const SITE = 'https://schmetterchristoph.github.io/haushalt-app/', PAGE = SITE + 'bank.html', PANEL = 'https://enablebanking.com/cp/applications';
 export const BANKS = ['Volksbank an der Niers', 'Deutsche Bank'];
 const DAY = 864e5, PAUSE = 8 * 36e5; // Banken erlauben ohne Zutun des Kunden meist nur vier Abrufe am Tag
 
@@ -9,12 +9,18 @@ export class BankError extends Error { constructor(code, msg) { super(msg); this
 
 // ---------- Schlüssel ----------
 const url64 = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-export async function readPem(text) {
-  const m = /-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/.exec(text);
-  try { return await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(m[1].replace(/\s/g, '')), c => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']); }
-  catch { throw new BankError('schluessel', 'Das ist nicht die Schlüsseldatei von Enable Banking. Sie endet auf „.pem“.'); }
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+// Das Schlüsselpaar entsteht auf dem Handy. Nur der öffentliche Teil verlässt es, damit lässt sich nichts abrufen.
+export async function newKeys() {
+  const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return { key: k.privateKey, pub: b64(new Uint8Array(await crypto.subtle.exportKey('spki', k.publicKey))) };
 }
-export const appId = name => /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(name)?.[0].toLowerCase() || '';
+export const makeCode = pub => 'HAUSHALT-BANK:' + pub;
+// Unter diesem Kürzel steht in zugang.json, welcher Zugang bei Enable Banking zu diesem Schlüssel gehört.
+export async function keyName(pub) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pub)));
+  return [...h.subarray(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
 export async function makeToken(app, key, now = Date.now()) {
   const enc = o => url64(new TextEncoder().encode(JSON.stringify(o))), iat = Math.floor(now / 1000) - 30;
   const body = enc({ typ: 'JWT', alg: 'RS256', kid: app }) + '.' + enc({ iss: 'enablebanking.com', aud: 'api.enablebanking.com', iat, exp: iat + 600 });
@@ -25,14 +31,14 @@ const db = (mode, fn) => new Promise((ok, no) => {
   const o = indexedDB.open('bank', 1); o.onupgradeneeded = () => o.result.createObjectStore('k'); o.onerror = () => no(o.error);
   o.onsuccess = () => { const t = o.result.transaction('k', mode), r = fn(t.objectStore('k')); t.oncomplete = () => { o.result.close(); ok(r.result); }; t.onerror = t.onabort = () => no(t.error); };
 });
-const keys = { get: () => db('readonly', s => s.get('key')), set: k => db('readwrite', s => s.put(k, 'key')), clear: () => db('readwrite', s => s.delete('key')) };
+const keys = { get: () => db('readonly', s => s.get('key')), set: k => db('readwrite', s => s.put(k, 'key')) };
 
 // ---------- Schnittstelle ----------
 const MSG = {
   ASPSP_RATE_LIMIT_EXCEEDED: 'Die Bank lässt heute keine weiteren Abrufe zu. Die App versucht es später wieder.',
   ASPSP_ERROR: 'Die Bank antwortet gerade nicht richtig. Versuch es später noch einmal.', ASPSP_TIMEOUT: 'Die Bank antwortet gerade nicht. Versuch es später noch einmal.',
-  NO_ACCOUNTS_ADDED: 'Für diesen Zugang ist noch kein Konto verknüpft. Hol das bei Enable Banking nach (Schritt 4).',
-  REDIRECT_URI_NOT_ALLOWED: 'Bei Enable Banking fehlt die Rücksprungadresse. Trag sie dort genau so ein, wie sie in der Anleitung steht.',
+  NO_ACCOUNTS_ADDED: 'Für diesen Zugang ist noch kein Konto verknüpft. Tipp auf „Bank verbinden“, dort steht, wie es geht.',
+  REDIRECT_URI_NOT_ALLOWED: 'Bei Enable Banking fehlt die Rücksprungadresse.',
 };
 const GONE = ['EXPIRED_SESSION', 'CLOSED_SESSION', 'REVOKED_SESSION', 'SESSION_DOES_NOT_EXIST'];
 export function client(send, app, key) {
@@ -43,7 +49,7 @@ export function client(send, app, key) {
     if (r.status < 300) return j;
     const code = typeof j.error === 'string' ? j.error : 'HTTP' + r.status;
     if (GONE.includes(code)) throw new BankError('abgelaufen', 'Die Freigabe der Bank ist abgelaufen.');
-    if (!MSG[code] && (r.status === 401 || r.status === 403)) throw new BankError('zugang', 'Enable Banking lehnt den Zugang ab. Ist die App dort aktiv, und passt die Schlüsseldatei dazu?');
+    if (!MSG[code] && (r.status === 401 || r.status === 403)) throw new BankError('zugang', 'Enable Banking lehnt den Zugang ab. Tipp auf „Bank verbinden“, um das zu prüfen.');
     throw new BankError(code, MSG[code] || (r.status === 429 ? MSG.ASPSP_RATE_LIMIT_EXCEEDED : `Enable Banking meldet einen Fehler (${code}).`));
   };
 }
@@ -75,47 +81,55 @@ export async function fetchTx(call, uid, last, today) {
 }
 
 // ---------- Oberfläche ----------
-export function createBank({ N, S, persist, esc, toast, sheet, closeSheet, confirmSheet, chooseFile, today, dShort, soft, deliver }) {
+export function createBank({ N, S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver }) {
   const cfg = () => S().cfg.bank, conns = () => cfg()?.conns || [];
   const wait = new Map(); let rid = 0, running = false;
   const send = (method, path, token, body) => N ? new Promise(ok => { const id = ++rid; wait.set(id, ok); N.bankHttp(id, method, path, token, body); })
     : fetch('https://api.enablebanking.com' + path, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: body || undefined }).then(async r => ({ status: r.status, text: await r.text() }));
   async function api() {
-    const key = cfg()?.app && await keys.get();
-    if (!key) throw new BankError('schluessel', 'Die Schlüsseldatei fehlt auf diesem Handy. Wähl sie unter „Bankkonten“ noch einmal aus.');
-    return client(send, cfg().app, key);
+    const k = cfg()?.app && await keys.get();
+    if (!k) throw new BankError('schluessel', 'Der Zugang fehlt auf diesem Handy. Richte ihn unter „Mehr“ neu ein.');
+    return client(send, cfg().app, k.key);
   }
   const days = c => Math.ceil((Date.parse(c.until) - Date.now()) / DAY), dead = c => c.err === 'abgelaufen' || days(c) <= 0;
-  const copy = (l, v) => `<label class="f">${l}<input readonly data-copy value="${esc(v)}"></label>`;
-
-  function guide() {
-    sheet('Bankkonten einrichten', `<p>Das machst du einmal auf diesem Handy. Der Dienst Enable Banking holt die Umsätze bei eurer Bank ab und sieht sie dabei. Für private Konten ist er kostenlos.</p>
-<h3>1. Rückweg zur App einschalten</h3><p><button class="link" data-a="open" data-v="${REPO}/settings/pages">GitHub öffnen</button>. Bei „Branch“ <b>seite</b> wählen, dann <b>Save</b>.</p>
-<h3>2. Bei Enable Banking anmelden</h3><p><button class="link" data-a="open" data-v="https://enablebanking.com/sign-in/">Enable Banking öffnen</button>, E-Mail-Adresse eingeben und den Link aus der Mail antippen.</p>
-<h3>3. Zugang anlegen</h3><p>Unter „API applications“ <b>Production</b> und <b>Generate in the browser</b> wählen. Dann diese Angaben eintragen. Antippen kopiert.</p>
-${copy('Name', 'Haushalt')}${copy('Redirect URL', PAGE)}${copy('Beschreibung', 'Private household budget app')}${copy('Privacy URL', REPO + '/blob/main/DATENSCHUTZ.md')}${copy('Terms URL', REPO + '/blob/main/NUTZUNG.md')}
-<p>Bei der Datenschutz-Adresse deine eigene E-Mail eintragen. Nach „Register“ lädt das Handy eine Datei herunter, die auf „.pem“ endet. Öffne sie nicht, du wählst sie erst in Schritt 5 aus.</p>
-<h3>4. Eure Konten verknüpfen</h3><p>Dort auf <b>Activate by linking accounts</b> tippen und jedes Konto einmal bei der Bank freigeben.</p>
-<h3>5. Schlüsseldatei wählen</h3><p>Die Datei ist der Schlüssel zu euren Umsätzen. Gib sie niemandem. Danach kannst du sie aus den Downloads löschen.</p>
-<button class="btn" data-a="bankkey">Schlüsseldatei wählen</button>`);
-  }
-  const askId = () => new Promise(ok => { sheet('Fast fertig', '<p>Der Name der Datei wurde geändert. Kopier bei Enable Banking die „Application ID“ und füg sie hier ein.</p><label class="f">Application ID<input id="bk-id" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn" data-a="bankid">Weiter</button>'); actions.bankid = () => { const id = appId(document.querySelector('#bk-id').value); id ? ok(id) : toast('Das ist keine Application ID.'); }; });
-  async function useKey(f) {
+  const step = (n, title, html) => sheet('Bank verbinden', `<p class="soft">Schritt ${n} von 3</p><h2>${title}</h2>${html}`);
+  const copyCode = async pub => {
+    const t = document.createElement('textarea'); t.value = makeCode(pub); t.readOnly = true; t.className = 'offscreen'; document.querySelector('.sheet').append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  };
+  // Sucht selbst heraus, was als Nächstes dran ist. Erledigtes erscheint nicht mehr.
+  async function setup() {
     try {
-      const key = await readPem(await f.text()), app = appId(f.name) || await askId();
-      const a = await client(send, app, key)('GET', '/application');
-      if (a.active === false) throw new BankError('inaktiv', 'Der Zugang ist noch nicht aktiv. Verknüpf zuerst eure Konten bei Enable Banking (Schritt 4).');
-      await keys.set(key); S().cfg.bank = { conns: [], ...(cfg()?.app === app ? cfg() : {}), app }; persist(); choose();
-    } catch (e) { console.error(e.code || e.name); toast(e instanceof BankError ? e.message : 'Der Schlüssel ließ sich nicht speichern.'); }
+      let k = await keys.get();
+      if (!k?.pub) { sheet('Bank verbinden', '<p>Einen Moment …</p>'); k = await newKeys(); await keys.set(k); if (cfg()?.app) delete cfg().app; }
+      if (!cfg()?.app) {
+        sheet('Bank verbinden', '<p>Einen Moment …</p>');
+        const all = await fetch(SITE + 'zugang.json?' + Date.now(), { cache: 'no-store' }).then(r => (r.ok ? r.json() : {}), () => null), app = all?.[await keyName(k.pub)];
+        if (!all) throw new BankError('netz', 'Keine Verbindung. Bist du online?');
+        if (!app) {
+          return cfg()?.sent ? step(1, 'Der Zugang wird angelegt', '<p>Du hast den Code schon kopiert. Schick ihn im Chat an Claude, falls noch nicht geschehen. Claude sagt dir Bescheid, sobald es weitergeht.</p><button class="btn" data-a="banksetup">Weiter</button><button class="btn alt" data-a="bankcode">Code noch einmal kopieren</button>')
+            : step(1, 'Code an Claude schicken', '<p>Damit legt Claude deinen Zugang an. Der Code ist nicht geheim, man kann damit nichts abrufen.</p><button class="btn" data-a="bankcode">Code kopieren</button>');
+        }
+        S().cfg.bank = { conns: [], ...cfg(), app }; delete cfg().sent; persist(); soft();
+      }
+      const a = await client(send, cfg().app, k.key)('GET', '/application');
+      if (a.active === false) return step(2, 'Konten freischalten', `<p>Das geht am besten am PC. Tipp auf der Seite auf <b>Activate by linking accounts</b> und melde dich bei deiner Bank an. Mach das einmal für jede Bank.</p><button class="btn" data-a="banksetup">Erledigt, weiter</button><button class="btn alt" data-a="open" data-v="${PANEL}">Seite auf diesem Handy öffnen</button>`);
+      choose();
+    } catch (e) { console.error(e.code || e.name); closeSheet(); toast(e instanceof BankError ? e.message : 'Das hat nicht geklappt. Versuch es noch einmal.'); }
+  }
+  async function sendCode() {
+    const k = await keys.get(), ok = await copyCode(k.pub);
+    S().cfg.bank = { conns: [], ...cfg(), sent: 1 }; persist();
+    step(1, ok ? 'Code kopiert' : 'Code an Claude schicken', `<p>${ok ? 'Öffne jetzt den Chat mit Claude, füg den Code ein und schick ihn ab. Danach legt Claude deinen Zugang an und sagt dir Bescheid.' : 'Das Kopieren ging nicht. Teile den Code direkt mit der Claude-App.'}</p>${N ? '<button class="btn alt" data-a="bankshare">Code teilen</button>' : ''}<button class="btn" data-a="close">Fertig</button>`);
   }
   function choose() {
-    sheet('Welche Bank?', `<p>Es öffnet sich eine Seite von Enable Banking. Bei der Volksbank gibst du NetKey und PIN dort ein, bei der Deutschen Bank auf der Seite der Bank. Die App selbst sieht deine PIN nie.</p>${BANKS.map(b => `<button class="btn" data-a="bankgo" data-v="${esc(b)}">${esc(b)}</button>`).join('')}`);
+    step(3, 'Welche Bank?', `<p>Du bestätigst kurz bei der Bank und kommst dann hierher zurück. Bei der Volksbank gibst du NetKey und PIN auf der Seite von Enable Banking ein. Die App selbst sieht deine PIN nie.</p>${BANKS.map(b => `<button class="btn" data-a="bankgo" data-v="${esc(b)}">${esc(b)}</button>`).join('')}`);
   }
   async function go(name, btn) {
     btn.disabled = true;
     try {
       const page = await fetch(PAGE, { cache: 'no-store' }).then(r => r.ok, () => false);
-      if (!page) throw new BankError('seite', 'Der Rückweg zur App ist noch nicht eingeschaltet (Schritt 1). Nach dem Speichern dauert es ein paar Minuten.');
+      if (!page) throw new BankError('seite', 'Keine Verbindung. Bist du online?');
       const call = await api(), bank = ((await call('GET', '/aspsps?country=DE')).aspsps || []).find(b => b.name === name);
       if (!bank) throw new BankError('bank', `${name} ist bei Enable Banking gerade nicht verfügbar.`);
       const secs = Math.min(bank.maximum_consent_validity || 90 * 86400, 180 * 86400) - 600, state = crypto.randomUUID();
@@ -137,7 +151,7 @@ ${copy('Name', 'Haushalt')}${copy('Redirect URL', PAGE)}${copy('Beschreibung', '
         const iban = a.account_id?.iban || '', h = a.identification_hash || iban || a.uid, was = old?.accts.find(x => x.h === h);
         return { uid: a.uid, h, iban, label: `${p.name}${iban ? ' …' + iban.slice(-4) : a.product ? ', ' + a.product : ''}`, on: was ? was.on : true, last: was?.last || null };
       });
-      if (!accts.length) throw new BankError('leer', 'Für diese Bank ist noch kein Konto verknüpft. Hol das bei Enable Banking nach (Schritt 4).');
+      if (!accts.length) throw new BankError('leer', `Die Konten der ${p.name} sind bei Enable Banking noch nicht freigeschaltet. Hol das am PC nach und versuch es dann noch einmal.`);
       cfg().conns = [...conns().filter(c => c.name !== p.name), { name: p.name, sid: s.session_id, until: s.access?.valid_until || new Date(Date.now() + 90 * DAY).toISOString(), accts }];
       persist(); soft(); await run(true);
     } catch (e) { toast(e instanceof BankError ? e.message : 'Die Bank ließ sich nicht verbinden.'); soft(); }
@@ -165,21 +179,20 @@ ${copy('Name', 'Haushalt')}${copy('Redirect URL', PAGE)}${copy('Beschreibung', '
 
   const section = shared => {
     const l = conns();
-    if (!cfg()?.app) return `<section class="card"><h2>Bankkonten</h2><p class="soft">${shared ? 'Die Umsätze holt das andere Handy ab. Sie erscheinen hier von selbst.' : 'Die App kann die Umsätze von Volksbank und Deutscher Bank selbst holen.'}</p>${shared ? '' : '<button class="btn alt" data-a="bankguide">Einrichten</button>'}</section>`;
+    if (!cfg()?.app) return `<section class="card"><h2>Bankkonten</h2><p class="soft">${shared ? 'Die Umsätze holt das andere Handy ab. Sie erscheinen hier von selbst.' : cfg()?.sent ? 'Fast geschafft. Sobald Claude deinen Zugang angelegt hat, geht es hier weiter.' : 'Die App holt die Umsätze von Volksbank und Deutscher Bank selbst. Dafür nutzt sie den Dienst Enable Banking, der die Umsätze dabei sieht. Für private Konten ist er kostenlos.'}</p>${shared ? '' : `<button class="btn alt" data-a="banksetup">${cfg()?.sent ? 'Weiter' : 'Bank verbinden'}</button>`}</section>`;
     return `<section class="card"><h2>Bankkonten</h2>${l.map((c, i) => `<div class="row"><span class="m"><b>${esc(c.name)}</b><span>${dead(c) ? 'Freigabe abgelaufen' : `Freigabe bis ${dShort(c.until.slice(0, 10))}`}</span></span><button class="link" data-a="bankoff" data-v="${i}">Trennen</button></div>${c.accts.map((a, k) => `<label class="sw row"><span>${esc(a.label)}<span class="soft s" style="display:block">${a.last ? 'Zuletzt übernommen am ' + dShort(a.last) : 'Noch nichts übernommen'}</span></span><input type="checkbox" data-c="bankacc" data-v="${i}.${k}" ${a.on ? 'checked' : ''}></label>`).join('')}${dead(c) || days(c) <= 14 ? `<button class="btn" data-a="bankgo" data-v="${esc(c.name)}">Freigabe erneuern</button>` : ''}`).join('')}
-${l.length ? '<button class="btn" data-a="bankrun">Umsätze jetzt holen</button>' : ''}<button class="btn alt" data-a="bankadd">Bank verbinden</button><button class="link" data-a="bankguide">Anleitung und Schlüsseldatei</button></section>`;
+${l.length ? '<button class="btn" data-a="bankrun">Umsätze jetzt holen</button>' : ''}<button class="btn alt" data-a="banksetup">${l.length ? 'Weitere Bank verbinden' : 'Bank verbinden'}</button></section>`;
   };
   const box = () => conns().filter(c => dead(c) || days(c) <= 7).map(c => `<section class="card"><h2>${esc(c.name)}</h2><p class="soft">${dead(c) ? 'Die Freigabe ist abgelaufen. Neue Umsätze kommen erst nach dem Erneuern.' : `Die Freigabe läuft am ${dShort(c.until.slice(0, 10))} ab.`}</p><button class="btn" data-a="bankgo" data-v="${esc(c.name)}">Freigabe erneuern</button></section>`).join('');
 
   const actions = {
-    bankguide: guide, bankadd: choose, bankkey: () => chooseFile('*/*', ([f]) => f && useKey(f)), bankgo: (e, b) => go(e.v, b), bankrun: () => run(true),
+    banksetup: setup, bankcode: sendCode, bankshare: async () => N.share(makeCode((await keys.get()).pub)), bankgo: (e, b) => go(e.v, b), bankrun: () => run(true),
     bankoff: e => { const c = conns()[e.v]; confirmSheet('Bank trennen?', `Die App holt von ${c.name} keine Umsätze mehr. Übernommene Buchungen bleiben.`, 'Trennen', async () => {
       cfg().conns = conns().filter(x => x !== c); const last = !conns().length; closeSheet();
       try { await (await api())('DELETE', '/sessions/' + c.sid); } catch { toast('Getrennt. Enable Banking war nicht erreichbar, die Freigabe dort endet von selbst.'); }
-      if (last) { delete S().cfg.bank; await keys.clear().catch(() => {}); } persist(); soft();
+      if (last) delete cfg().wait; persist(); soft();
     }); },
   };
-  document.addEventListener('click', ev => { const i = ev.target.closest('[data-copy]'); if (i) { i.select(); if (document.execCommand('copy')) toast('Kopiert.'); } });
   document.addEventListener('change', ev => { const t = ev.target; if (t.dataset.c !== 'bankacc') return; const [i, k] = t.dataset.v.split('.'), a = conns()[i].accts[k]; a.on = t.checked; persist(); });
   return {
     actions, section, box, run, back, done, has: () => conns().length > 0,

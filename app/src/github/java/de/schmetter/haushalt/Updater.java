@@ -2,6 +2,7 @@ package de.schmetter.haushalt;
 
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -27,7 +28,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /** GitHub-Fassung: lädt die neue APK aus dem Zweig "apk" und installiert sie. Ab Android 12 geht das ohne Rückfrage.
- * Manche Handys brechen diese direkte Installation ab. Dann öffnet die App das Installationsfenster von Android und bleibt künftig dabei. */
+ * Manche Handys brechen diese direkte Installation ab. Dann öffnet die App das Installationsfenster von Android. */
 class Updater {
     static final boolean ENABLED = true;
     static final int INSTALL = 3;
@@ -40,10 +41,58 @@ class Updater {
     private final Events events;
     private volatile boolean busy;
     private volatile int current;
+    private final WebUpdate webUpdate;
 
     Updater(Activity a, Events e) {
         activity = a;
         events = e;
+        webUpdate = new WebUpdate(a);
+    }
+
+    /** Nummer der nachgeladenen Oberfläche, 0 wenn die aus der APK gilt. */
+    int webNr() {
+        return webUpdate.active();
+    }
+
+    File webDir() {
+        return webUpdate.dir(webUpdate.active());
+    }
+
+    void dropWeb() {
+        webUpdate.drop();
+    }
+
+    String shell() {
+        return BuildConfig.HUELLE;
+    }
+
+    /** Lädt nur die Oberfläche neu. Danach startet die Ansicht neu, die App bleibt offen. */
+    void startWeb(String url, String signature) {
+        if (busy) return;
+        busy = true;
+        events.on("progress", 0, "");
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = open(url);
+                webUpdate.install(WebUpdate.read(c.getInputStream()), signature);
+                events.on("web", 100, "");
+            } catch (Exception e) {
+                Log.e("Haushalt", "Oberfläche laden", e);
+                events.on("error", 0, "Das Update konnte nicht geladen werden (" + e.getMessage() + "). Versuch es später noch einmal.");
+            } finally {
+                busy = false;
+            }
+        }).start();
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        URL u = new URL(url);
+        if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
+        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(30000);
+        if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+        return c;
     }
 
     void start(String url) {
@@ -74,14 +123,9 @@ class Updater {
     private void download(String url) {
         File f = apk(), part = new File(f.getPath() + ".part");
         try {
-            URL u = new URL(url);
-            if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
             f.getParentFile().mkdirs();
             f.delete();
-            HttpURLConnection c = (HttpURLConnection) u.openConnection();
-            c.setConnectTimeout(20000);
-            c.setReadTimeout(30000);
-            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            HttpURLConnection c = open(url);
             long total = c.getContentLengthLong(), done = 0;
             int last = -1;
             try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(part)) {
@@ -105,6 +149,7 @@ class Updater {
             return;
         }
         if (activity.getPreferences(Context.MODE_PRIVATE).getBoolean("fenster", false)) {
+            activity.getPreferences(Context.MODE_PRIVATE).edit().remove("fenster").apply(); // gilt für einen Versuch
             window("");
             return;
         }
@@ -118,14 +163,20 @@ class Updater {
         }
     }
 
-    /** Übergibt die geladene APK an das Installationsfenster von Android. */
+    /** Übergibt die geladene APK an das Installationsfenster von Android. Bei ACTION_VIEW melden sich auch fremde Apps („Öffnen mit“). */
+    @SuppressWarnings("deprecation")
     private void window(String msg) {
         busy = false;
         events.on("confirm", 100, msg);
         activity.runOnUiThread(() -> {
             try {
                 Uri u = FileProvider.getUriForFile(activity, activity.getPackageName() + ".files", apk());
-                activity.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(u, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    activity.startActivity(i);
+                } catch (ActivityNotFoundException e) {
+                    activity.startActivity(i.setAction(Intent.ACTION_VIEW));
+                }
             } catch (Exception e) {
                 Log.e("Haushalt", "Installationsfenster", e);
                 events.on("error", 0, "Das Installationsfenster lässt sich nicht öffnen. " + e);
@@ -185,10 +236,11 @@ class Updater {
             events.on("error", 0, "Für das Update ist zu wenig Speicher frei.");
             return;
         }
-        activity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean("fenster", true).apply();
         String detail = " (Meldung von Android: " + status + ", " + reason + "; " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ")";
         // Nach einem Dialog kann es ein gewolltes Abbrechen sein, dann nicht gleich das nächste Fenster öffnen.
-        if (asked) events.on("error", 0, "Das Update wurde abgebrochen. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
-        else window("Die direkte Installation hat nicht geklappt. Bestätige das Update bitte im Installationsfenster von Android." + detail);
+        if (asked) {
+            activity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean("fenster", true).apply();
+            events.on("error", 0, "Das Update wurde abgebrochen. Fragt Play Protect nach, wähle „App scannen“. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
+        } else window("Android hat die direkte Installation nicht zugelassen, meist wegen Play Protect. Bestätige das Update bitte im Installationsfenster von Android." + detail);
     }
 }

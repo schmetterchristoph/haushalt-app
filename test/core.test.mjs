@@ -173,10 +173,10 @@ test('Bank: Umsätze lesen, Seiten holen, Token, Fehler', async () => {
   // ein Jahr abgelehnt: kürzer versuchen; Netzfehler nicht
   let n = 0; await B.fetchTx(async () => { if (!n++) throw new B.BankError('WRONG_TRANSACTIONS_PERIOD', ''); return { transactions: [] }; }, 'u', null, '2026-12-29'); assert.equal(n, 2);
   await assert.rejects(B.fetchTx(async () => { throw new B.BankError('netz', ''); }, 'u', null, '2026-12-29'), e => e.code === 'netz');
-  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), key = await B.readPem(privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  const { key, pub } = await B.newKeys(), publicKey = crypto.createPublicKey({ key: Buffer.from(pub, 'base64'), format: 'der', type: 'spki' });
   const [h, p, s] = (await B.makeToken('app-1', key, 1e12)).split('.'); assert.ok(crypto.verify('sha256', Buffer.from(h + '.' + p), publicKey, Buffer.from(s, 'base64url')));
   assert.deepEqual(JSON.parse(Buffer.from(h, 'base64url')), { typ: 'JWT', alg: 'RS256', kid: 'app-1' }); assert.equal(JSON.parse(Buffer.from(p, 'base64url')).aud, 'api.enablebanking.com');
-  await assert.rejects(B.readPem('x'), e => e.code === 'schluessel'); assert.equal(B.appId('AAAAAAAA-bbbb-cccc-dddd-eeeeeeeeeeee (1).pem'), 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  assert.equal(key.extractable, false); assert.match(await B.keyName(pub), /^[0-9a-f]{32}$/);
   const err = (status, o) => B.client(async () => ({ status, text: JSON.stringify(o) }), 'a', key)('GET', '/x').catch(e => e.code);
   assert.deepEqual([await err(401, { error: 'EXPIRED_SESSION' }), await err(403, { code: 403 }), await err(429, {}), await err(0, {})], ['abgelaufen', 'zugang', 'HTTP429', 'netz']);
 });
