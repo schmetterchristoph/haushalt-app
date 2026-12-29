@@ -1,0 +1,6 @@
+vorher versionName=1.0.1
+nach Erlaubnis und Zurück: versionName=1.0.1
+Dialog bestätigt
+nach Dialog: versionName=1.0.2
+vorne:     topResumedActivity=ActivityRecord{151580491 u0 de.schmetter.haushalt/.MainActivity t9}
+Eintrag erhalten
