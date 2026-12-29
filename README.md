@@ -4,7 +4,7 @@ Android-App mit zwei Bereichen: einer gemeinsamen ToDo-Liste und den gemeinsamen
 
 - `app/src/main/assets/www`: Oberfläche und Logik. `core.js` liest Auszüge, erkennt Wiederkehrendes und rechnet.
 - `app/src/main/assets/www/todo.js`: ToDo-Liste. Aufgaben liegen im selben Bestand, Bilder als einzelne Dateien.
-- `app/src/main/assets/www/bank.js`: Umsätze über Enable Banking. Jeder Nutzer legt dort seinen eigenen Zugang an, der Schlüssel liegt nur auf dem Handy. Der Zweig `seite` (GitHub Pages) führt nach der Freigabe zurück zur App.
+- `app/src/main/assets/www/bank.js`: Umsätze über Enable Banking. Das Handy erzeugt sein Schlüsselpaar selbst und zeigt nur den öffentlichen Teil als Code. Damit wird unter enablebanking.com/cp ein Zugang angelegt. Der Zweig `seite` (GitHub Pages) enthält `bank.html`, das nach der Freigabe zurück zur App führt, und `zugang.json`, das jedem Schlüssel (Kürzel aus `keyName`) seine Application ID zuordnet.
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.
 
