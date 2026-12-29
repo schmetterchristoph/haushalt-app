@@ -116,7 +116,7 @@ function start() {
   const t = todo.preview(), money = live.some(r => ['fix', 'exp', 'tx'].includes(r.k)), tot = money && C.totals(live, today(), { ...opts(), off: offCats() }), fc = money ? C.forecast(live, today()) : [], max = Math.max(...fc.map(f => f.base + f.extra), 1);
   return `${updateBox()}<button class="tile t1" data-a="todo" aria-label="ToDo" aria-describedby="d1"><span class="nm">ToDo</span><span id="d1" class="sub">${t.n ? `${t.n} ${t.n === 1 ? 'Aufgabe' : 'Aufgaben'} offen${t.late ? `, ${t.late} überfällig` : ''}` : by('todo').length ? 'Alles erledigt' : 'Aufgaben für euch beide'}</span>
 <span class="strips" aria-hidden="true">${t.top.map(x => `<span style="${cardVars(x)}">${esc(x.title)}</span>`).join('') || '<span style="--c:#ff8fc0;--cl:#ffdceb;--p:60%"></span><span style="--c:#6dbbff;--cl:#d3eaff;--p:30%"></span>'}</span></button>
-<button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">${tot ? `${eur0(tot.totalM)} Kosten im Monat` : 'Kosten im Monat und Jahr'}</span>
+<button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">Einnahmen und Ausgaben</span>
 <span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
 <div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="join">Mit anderem Handy verbinden</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
 }
