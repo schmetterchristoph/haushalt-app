@@ -6,7 +6,7 @@ feld() { b=$(ui | grep -oP 'class="android.widget.EditText"[^>]*bounds="\[\d+,\d
 start() { adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; }
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; sleep 20
 adb install "$O/app.apk"; adb logcat -c; start; shot 1-start
-tap "ToDo"; feld 1 Milch; shot 1b-aufgabe; tap "Hinzufügen"; sleep 1; tap "Zum Startbildschirm"
+tap "ToDo"; feld 1 Milch; shot 1b-aufgabe; tap "Aufgabe eintragen"; sleep 1; tap "Zum Startbildschirm"
 tap "Anmelden oder registrieren"; feld 1 "$M"; feld 2 482915; shot 2-anmelden; tap "Weiter"; sleep 8; shot 3-neu
 feld 1 482915; tap "Konto anlegen"; sleep 8; shot 4-angelegt
 adb uninstall $P; adb install "$O/app.apk"; start
