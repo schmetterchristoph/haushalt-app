@@ -43,7 +43,7 @@ h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}h2{font-size:17
 .tip{background:var(--fill);border-radius:12px;padding:11px 13px;margin-top:12px;font-size:14.5px}
 .note{border-radius:14px;padding:13px 14px;background:var(--warnbg);color:var(--warnink);margin-bottom:12px;font-size:15px}.note.ok{background:var(--fill);color:var(--ink)}
 .update{background:var(--two);color:#231300;border-radius:18px;padding:16px;margin-bottom:12px}.update .btn{background:#231300;color:#fff;margin-top:12px}.update progress{width:100%;margin-top:12px;accent-color:#231300}
-.sync{font-size:13.5px;color:var(--soft);text-align:right}.sync.err{color:var(--bad);font-weight:600}
+.sync{font-size:13.5px;color:var(--soft);text-align:right}.sync.err{color:var(--bad);font-weight:600}.login{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:650;font-size:15px}
 .pager{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.pager button{width:46px;height:46px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:22px}.pager button:disabled{opacity:.35}
 #layer:empty{display:none}#layer{position:fixed;inset:0;background:#07120ea6;display:flex;align-items:flex-end;justify-content:center;z-index:5}
 .sheet{background:var(--card);width:100%;max-width:640px;max-height:94%;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 18px 20px}.sheet.in{animation:up .2s ease-out}.sheet.full{height:100%;max-height:100%;border-radius:0;background:var(--bg);padding-bottom:0;display:flex;flex-direction:column}

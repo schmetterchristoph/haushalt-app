@@ -116,6 +116,7 @@ const TITLE = { home: 'Unser Haushalt', fix: 'Fixkosten', list: 'Einzelne Buchun
 function drawTop() {
   let s = '';
   if (S.cfg.sync) s = syncErr && syncErr.code !== 'netz' ? '<button class="sync err" data-a="go" data-v="more">Abgleich prüfen</button>' : `<span class="sync">${syncErr ? 'Offline' : lastSync ? 'Abgeglichen' : 'Gleicht ab …'}</span>`;
+  else if (area === 'start') s = '<button class="login" data-a="login">Anmelden</button>';
   if (area === 'todo' && S.cfg.sync && !syncErr && picWait) s = `<span class="sync">${picWait === 1 ? '1 Bild wird' : picWait + ' Bilder werden'} übertragen</span>`;
   $('#top').innerHTML = area === 'start' ? `<h1>${dFmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h1>${s}`
     : `<div class="ttl"><button class="hm" data-a="${area === 'todo' && todo.detailOpen() ? 'tback' : area === 'kauf' && shop.detailOpen() ? 'kback' : 'start'}" aria-label="${(area === 'todo' && todo.detailOpen()) || (area === 'kauf' && shop.detailOpen()) ? 'Zur Liste' : 'Zum Startbildschirm'}">${icon('back')}</button><h1>${area === 'todo' ? todo.title() : area === 'kauf' ? shop.title() : TITLE[tab]}</h1></div>${s}`;
@@ -129,7 +130,7 @@ function start() {
 <span class="slip" aria-hidden="true">${(k.top.length ? k.top : ['', '', '']).map(n => `<i>${esc(n)}</i>`).join('')}</span></button>
 <button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">Einnahmen und Ausgaben</span>
 <span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
-<div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="login">Anmelden oder registrieren</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
+<div class="sfoot"><button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
 }
 // Nach einem Abgleich neu zeichnen, aber niemandem das Eingabefeld unter den Fingern wegziehen.
 let stale = false;
