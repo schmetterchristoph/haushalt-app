@@ -1,0 +1,25 @@
+12-29 07:54:10.937   489  4345 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 07:54:10.937   489  4345 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 07:54:10.955   489   550 D PackageInstallerSession: Marking session 984350410 as applied
+12-29 07:54:11.070   489  2326 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:54:11.355   489   524 I ActivityManager: Start proc 4375:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:54:12.329  4376  4376 D nativeloader: Configuring classloader-namespace-shared for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=33, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-29 07:54:12.941   489   524 I ActivityManager: Start proc 4452:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:54:14.972   489   511 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +3s554ms
+12-29 07:55:14.884   489   918 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:56:01.110  4375  4375 I Haushalt: Installation: -1 null
+12-29 07:56:01.232   489  2325 I ActivityTaskManager: START u0 {act=android.content.pm.action.CONFIRM_INSTALL flg=0x2000001 pkg=com.google.android.packageinstaller cmp=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (has extras)} from uid 10080
+12-29 07:56:01.466   489  2331 D CoreBackPreview: Window{b9d4bc9 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e2915ef, mPriority=0}
+12-29 07:56:01.942   489   511 I ActivityTaskManager: Displayed com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity: +803ms
+12-29 07:56:25.264   489  1870 W InputManager-JNI: Input channel object 'b9d4bc9 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (client)' was disposed without first being removed with the input manager!
+12-29 07:56:25.417   489   523 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=-1: installPackageLI
+12-29 07:56:25.421   489   523 I ActivityManager: Killing 4375:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-29 07:56:25.427   489   523 W ActivityTaskManager: Force removing ActivityRecord{aaf319 u0 de.schmetter.haushalt/.MainActivity} t9 f}}: app died, no saved state
+12-29 07:56:25.579   489  1863 V ActivityManager: Got obituary of 4375:de.schmetter.haushalt
+12-29 07:56:26.458   489   550 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+12-29 07:56:26.529   489   550 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+12-29 07:56:26.536   489   550 D PackageInstallerSession: Marking session 1806810280 as applied
+12-29 07:56:26.677   489   524 I ActivityManager: Start proc 7813:de.schmetter.haushalt/u0a174 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:56:35.690   489  1870 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:56:36.336   489  2303 I ActivityManager: Start proc 7873:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:56:36.892   489   511 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s194ms
