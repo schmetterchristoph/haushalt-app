@@ -19,7 +19,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Erinnerungen an Aufgaben. Die Oberfläche übergibt alle anstehenden, gestellt ist immer nur der nächste Wecker.
+ * Erinnerungen an Aufgaben. Die Oberfläche übergibt alle anstehenden, gestellt ist immer nur die nächste.
  * Läuft er ab, startet das Handy neu oder wird die App aktualisiert, zeigt run() Fälliges und stellt den nächsten.
  */
 public class Reminders extends BroadcastReceiver {
@@ -83,13 +83,24 @@ public class Reminders extends BroadcastReceiver {
                 }
             }
             store(c).edit().putString("liste", rest.toString()).commit();
-            PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Reminders.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            // Auf die Minute genaue Wecker brauchen eine Sonderfreigabe. Ohne sie gilt: Der erste kommt höchstens 10 Minuten später,
+            // ruht aber mit dem Handy. Der zweite kommt auch dann, dafür bis zu einer Stunde später. Wer zuerst kommt, erinnert.
+            PendingIntent soon = alarm(c, 0), idle = alarm(c, 1);
             AlarmManager a = c.getSystemService(AlarmManager.class);
-            if (next == Long.MAX_VALUE) a.cancel(p);
-            else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, p); // ohne Sonderfreigabe, darf ein paar Minuten später kommen
+            if (next == Long.MAX_VALUE) {
+                a.cancel(soon);
+                a.cancel(idle);
+            } else {
+                a.setWindow(AlarmManager.RTC_WAKEUP, next, 10 * 60_000, soon);
+                a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, idle);
+            }
         } catch (JSONException e) {
             Log.e("Haushalt", "Erinnerungen", e);
         }
+    }
+
+    private static PendingIntent alarm(Context c, int n) {
+        return PendingIntent.getBroadcast(c, n, new Intent(c, Reminders.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static void show(Context c, JSONObject r) throws JSONException {
