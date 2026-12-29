@@ -4,7 +4,7 @@ on:
   schedule: [{ cron: '17 3 * * *' }]
   workflow_dispatch:
   push:
-    branches: [main, einkauf]
+    branches: [main]
     paths: ['tools/preise.mjs', '.github/workflows/preise.yml']
 permissions:
   contents: write

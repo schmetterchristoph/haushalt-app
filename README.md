@@ -1,10 +1,12 @@
 # Haushalt
 
-Android-App mit zwei Bereichen: einer gemeinsamen ToDo-Liste und den gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelausgaben, Summen pro Monat und Jahr, Auswertung von Kontoauszügen (PDF, CSV, CAMT) auf dem Handy.
+Android-App mit drei Bereichen: einer gemeinsamen ToDo-Liste, einem Einkaufszettel und den gemeinsamen Kosten eines Haushalts: Fixkosten und Einzelausgaben, Summen pro Monat und Jahr, Auswertung von Kontoauszügen (PDF, CSV, CAMT) auf dem Handy.
 
 - `app/src/main/assets/www`: Oberfläche und Logik. `core.js` liest Auszüge, erkennt Wiederkehrendes und rechnet.
 - `app/src/main/assets/www/todo.js`: ToDo-Liste. Aufgaben liegen im selben Bestand, Bilder als einzelne Dateien.
 - `app/src/main/assets/www/bank.js`: Umsätze über Enable Banking. Jeder Nutzer legt dort seinen eigenen Zugang an, der Schlüssel liegt nur auf dem Handy. Der Zweig `seite` (GitHub Pages) führt nach der Freigabe zurück zur App.
+- `app/src/main/assets/www/einkauf.js`: Einkaufszettel und Gerichte. `waren.js` rechnet: Mengen, Lernen, Preisvergleich.
+- `tools/preise.mjs`: sammelt täglich gemeldete Preise aus [Open Prices](https://prices.openfoodfacts.org) (Open Food Facts, ODbL) in den Zweig `preise`.
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.
 
