@@ -1,0 +1,19 @@
+12-29 05:11:32.536   482   655 I ActivityManager: Start proc 4544:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 05:11:33.569   482   655 I ActivityManager: Start proc 4622:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 05:14:00.895   482   639 I ActivityManager: Killing 4544:de.schmetter.haushalt/u0a174 (adj 700): kill background
+12-29 05:14:00.929   482   639 V ActivityManager: Got obituary of 4544:de.schmetter.haushalt
+12-29 05:14:00.929   482   951 I WindowManager: WIN DEATH: Window{2bb3774 u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-30 09:05:00.350   482   655 I ActivityManager: Start proc 7533:de.schmetter.haushalt/u0a174 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-30 09:05:21.120   482   655 I ActivityManager: Start proc 7649:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-30 09:05:28.837   482  1184 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: from pid 7733
+12-30 09:05:28.838   482  1184 I ActivityManager: Killing 7533:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to from pid 7733
+12-30 09:05:28.863   482  1184 W WindowManager: Exception thrown during dispatchAppVisibility Window{a8b62d u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-30 09:05:28.933   482  2224 V ActivityManager: Got obituary of 7533:de.schmetter.haushalt
+12-30 09:05:29.296   482   655 I ActivityManager: Start proc 7748:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-30 09:05:29.691   482   655 I ActivityManager: Start proc 7777:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-30 09:06:05.616   482   951 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: clear data
+12-30 09:06:05.617   482   951 I ActivityManager: Killing 7748:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to clear data
+12-30 09:06:05.682   482   654 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=-1: clearApplicationUserData
+12-30 09:06:05.757   482  2184 V ActivityManager: Got obituary of 7748:de.schmetter.haushalt
+12-30 09:06:06.089   482   655 I ActivityManager: Start proc 8046:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-30 09:06:06.588   482   655 I ActivityManager: Start proc 8109:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
