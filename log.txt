@@ -1,0 +1,78 @@
+12-29 07:52:49.586   647   747 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-29 07:52:49.586   647   747 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-29 07:52:49.586   647   747 E SystemServiceRegistry: 	at android.content.pm.PackageInstaller$Session.commit(PackageInstaller.java:1988)
+12-29 07:52:49.821   647  3029 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+12-29 07:52:49.821   647  3029 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+12-29 07:52:51.712   647   709 D PackageInstallerSession: Marking session 1782054796 as applied
+12-29 07:52:52.114   647  1748 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:52:52.163  1310  1337 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:52:52.167  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:52.167  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:53.118   647  1969 I ActivityManager: Start proc 3198:de.schmetter.haushalt/u0a216 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:52:53.632   647   685 I ActivityManager: Start proc 3271:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:52:55.624  1310  1337 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:52:55.637  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:55.638  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:56.731   647   675 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +3s155ms
+12-29 07:52:59.290  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:59.290  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:59.510  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:52:59.511  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:02.562  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:02.562  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:05.367  3683  3683 D nativeloader: Configuring clns-shared-9 for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=36, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-29 07:53:10.366  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:10.366  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:10.849  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:10.849  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:11.129  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:11.141  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:11.444  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:11.445  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:17.451  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:17.455  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:17.529  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:17.531  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:18.010  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:18.010  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:25.853  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:25.854  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:28.307  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:28.307  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:53:55.163   647  1966 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-29 07:54:40.696   647  1721 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.markAsSealed(PackageInstallerSession.java:2449)
+12-29 07:54:40.696   647  1721 E SystemServiceRegistry: 	at com.android.server.pm.PackageInstallerSession.commit(PackageInstallerSession.java:2198)
+12-29 07:54:40.696   647  1721 E SystemServiceRegistry: 	at android.content.pm.IPackageInstallerSession$Stub.onTransact(IPackageInstallerSession.java:466)
+12-29 07:54:40.708   647   731 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-29 07:54:40.709  3198  3198 I Haushalt: Installation: -1 null
+12-29 07:54:40.805   647  1185 I ActivityTaskManager: START u0 {act=android.content.pm.action.CONFIRM_INSTALL flg=0x2010001 xflg=0x4 pkg=com.google.android.packageinstaller cmp=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (has extras)} with LAUNCH_MULTIPLE from uid 10104 (sr=131483141) (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 07:54:40.974   647  1969 D CoreBackPreview: Window{5f732b0 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8c09061, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-29 07:54:41.589   647  1721 D CoreBackPreview: Window{60706b u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1dda9d3, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-29 07:54:41.618   647   675 I ActivityTaskManager: Displayed com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity for user 0: +903ms
+12-29 07:54:41.618   647   675 V WindowManager:         {m=OPEN f=TRANSLUCENT|FILLS_TASK|NO_ANIMATION leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0x5f2663c sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+12-29 07:54:41.629  1013  1079 V WindowManagerShell:         {m=OPEN f=TRANSLUCENT|FILLS_TASK|NO_ANIMATION leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0x41c27de sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+12-29 07:54:41.630  1013  1079 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=19 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK|NO_ANIMATION leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0x41c27de sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}]}
+12-29 07:54:41.633  1013  1079 V WindowManagerShell: start default transition animation, info = {id=19 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK|NO_ANIMATION leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0x41c27de sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=-1->0 r=-1->0:-1 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}]}
+12-29 07:55:05.245   647  1407 D CoreBackPreview: Window{5f732b0 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback null
+12-29 07:55:05.307   647   675 V WindowManager:         {m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0x5f2663c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+12-29 07:55:05.307  1013  1079 V WindowManagerShell:         {m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0xf855b97 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}
+12-29 07:55:05.307  1013  1079 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=20 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0xf855b97 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}]}
+12-29 07:55:05.308  1013  1079 V WindowManagerShell: start default transition animation, info = {id=20 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CLOSE f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{122534517 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity)/@0xf855b97 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 bc=ffeeedf4 component=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}]}
+12-29 07:55:05.310   647   679 W WindowManager: container Window{5f732b0 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}does not have a surface
+12-29 07:55:05.311  3683  3683 D VRI[PackageInstallerActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-29 07:55:05.728   647   684 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=-1: installPackageLI
+12-29 07:55:05.730   647   684 I ActivityManager: Killing 3198:de.schmetter.haushalt/u0a216 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-29 07:55:05.734   647   684 W ActivityTaskManager: Force removing ActivityRecord{185901871 u0 de.schmetter.haushalt/.MainActivity t8 f}}: app died, no saved state
+12-29 07:55:05.743   647   709 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=0: pkg removed
+12-29 07:55:05.745   647   709 I ActivityManager: Force stopping de.schmetter.haushalt appid=10216 user=0: pkg removed
+12-29 07:55:05.754   647   709 D PackageInstallerSession: Marking session 946363457 as applied
+12-29 07:55:05.856   647   684 W ActivityManager: ProcessRecord{e7148cd 0:de.schmetter.haushalt/u0a216} is attached to a previous process 3198
+12-29 07:55:05.867   647  1106 V ActivityManager: Got obituary of 3198:de.schmetter.haushalt
+12-29 07:55:05.953  1310  1337 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:55:05.990   647   679 W ActivityTaskManager: Unable to send transaction to client proc de.schmetter.haushalt: no app thread
+12-29 07:55:06.045   647  1724 I ActivityManager: Start proc 5300:de.schmetter.haushalt/u0a216 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:55:06.147  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:55:06.147  1310  1310 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:55:15.900   647  1407 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:55:16.354   647   685 I ActivityManager: Start proc 5411:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:55:16.777   647   675 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +883ms
