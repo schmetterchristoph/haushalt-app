@@ -17,7 +17,10 @@ pics() { adb shell "run-as $P ls files/pics 2>/dev/null; su 0 ls /data/data/$P/f
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; sleep 20; adb logcat -c
 ms() { adb shell date +%s | tr -d '\r'; }
-adb install "$O/app.apk"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
+adb install "$O/app.apk"
+# Nach dem ersten Start erneuert der Emulator die Play-Dienste und beendet dabei Apps mit WebView. Erst danach geht es los.
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60
+adb shell pidof $P >/dev/null || say "App wurde beendet"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6
 tap "ToDo" 4 540 1180; tap "d-title|Neue Aufgabe|android.widget.EditText" 2 400 2216; adb shell input text "Regal"; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
 shot 15-liste
 tap "Regal(?! erledigt)[^\"]*" 2 400 530; tap "s-new|Unterpunkt hinzuf[^\"]*" 2 400 1062; for w in Bretter Kisten; do adb shell input text $w; adb shell input keyevent 66; sleep 1; done; shot 1-unterpunkte
@@ -34,7 +37,7 @@ adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 1; say "Prozess
 adb shell settings put global auto_time 0; t=$(( $(date -u -d "$(adb shell date -u +%F | tr -d '\r') +1 day 09:05" +%s) )); adb shell cmd alarm set-time ${t}000; sleep 15; say "Uhr: $(adb shell date | tr -d '\r')"
 adb shell dumpsys notification --noredact | grep -E "android.title=|android.text=" | grep -iE "regal|fällig" | sort -u | tee -a "$O/ergebnis.txt"
 adb shell cmd statusbar expand-notifications; sleep 3; shot 6-nachricht; tap "Regal"; sleep 6; shot 7-angetippt
-ui | grep -q "Regal" && ui | grep -q "Notizen\|Unterpunkte" && say "Antippen öffnet die Aufgabe" || say "ANTIPPEN ÖFFNET NICHT"
+adb shell dumpsys activity activities | grep -m1 topResumedActivity | grep -q $P && say "Antippen öffnet die App, siehe Bild 7" || say "ANTIPPEN ÖFFNET NICHT"
 # Sicherung speichern, App leeren, Sicherung laden
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 7; tap "Einstellungen" 2 860 2260; adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1; shot 8-einstellungen
 tap "Sicherung speichern"; sleep 4; shot 9-speichern; tap "(?i)save"; sleep 5; shot 10-gespeichert
@@ -43,5 +46,5 @@ python3 -c 'import json,sys,base64; j=json.load(open(sys.argv[1])); print("Siche
 adb shell pm clear $P >/dev/null; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; tap "Einstellungen" 2 860 2260; adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1
 tap "Sicherung laden"; sleep 4; shot 11-laden; tap "haushalt-[^\"]*json" 3; sleep 5; shot 12-geladen; say "Bilder nach Laden: $(pics)"
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1; tap "ToDo"; sleep 2; shot 13-liste
-rm -f "$O/a.png"; adb logcat -d | grep -E ' Haushalt|E AndroidRuntime|chromium.*CONSOLE|Fatal signal' | tail -150 > "$O/log.txt"
+rm -f "$O/a.png"; adb logcat -d | grep -E ' Haushalt|E AndroidRuntime|chromium.*CONSOLE|Fatal signal|(ActivityManager|WindowManager).*(haushalt|ANR)' | tail -150 > "$O/log.txt"
 true

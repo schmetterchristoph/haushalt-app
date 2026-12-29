@@ -15,7 +15,10 @@ tap() { # Regulärer Ausdruck für Text, Beschreibung oder Kennung, $2 = Versuch
 pics() { adb shell "run-as $P ls files/pics 2>/dev/null; su 0 ls /data/data/$P/files/pics" 2>/dev/null | grep -c 'jpg'; }
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent 82; sleep 20; adb logcat -c
-adb install "$O/app.apk"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; shot 1-start
+adb install "$O/app.apk"
+# Nach dem ersten Start erneuert der Emulator die Play-Dienste und beendet dabei Apps mit WebView. Erst danach geht es los.
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60
+adb shell pidof $P >/dev/null || say "App wurde beendet"; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 1-start
 tap "ToDo"; tap "d-title|Neue Aufgabe|android.widget.EditText"; adb shell input text "Regal"; sleep 1; shot 2-eintragen; adb shell input keyevent 66; sleep 1; adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
 ui | grep -q 'ToDo' && ui | grep -q "Priorit" || tap "ToDo"
 shot 3-liste
@@ -29,5 +32,5 @@ tap "Galerie"; sleep 5; shot 10-auswahl
 tap "(?i)(photo taken[^\"]*|[^\"]*icon_thumbnail|a.png)" 3; sleep 1; shot 11-gewaehlt; tap "(?i)(add|done|select|open|hinzufügen)[^\"]*" 2; sleep 7; shot 12-eingefuegt; say "Bilder nach Galerie: $(pics)"
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; tap "ToDo"; sleep 2; shot 13-neustart
 ui | grep -q Regal && say "Aufgabe erhalten" || say "AUFGABE FEHLT"
-adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|chromium.*CONSOLE|Fatal signal' | tail -150 > "$O/log.txt"
+adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|chromium.*CONSOLE|Fatal signal|(ActivityManager|WindowManager).*(haushalt|ANR)' | tail -150 > "$O/log.txt"
 true
