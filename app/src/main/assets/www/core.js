@@ -557,18 +557,33 @@ function singles(recs, dir, { cash = true } = {}) {
 export const everyday = (recs, opts) => singles(recs, 'out', opts);
 export const oneOffIncome = (recs, opts) => singles(recs, 'in', opts);
 
-// Alle Eingänge mit Datum, auch die regelmäßigen. Von Hand eingetragene regelmäßige Einnahmen ohne Kontoumsatz
-// erscheinen ab ihrem eingetragenen Zahltag bis heute und sind mit plan markiert.
-export function received(recs, today) {
-  const out = singles(recs.filter(r => r.k !== 'fix'), 'in'), real = [...out];
-  for (const f of recs.filter(r => r.k === 'fix' && r.dir === 'in' && r.last)) {
-    if (f.key && real.some(e => e.key === f.key)) continue;
+// Alle Ein- oder Ausgänge mit Datum bis heute, auch die regelmäßigen. Regelmäßiges ohne Kontoumsatz erscheint ab seinem
+// letzten bekannten Zahltag und ist mit plan markiert. once: einmalig, gehört also zu keinem regelmäßigen Eintrag.
+export function flow(recs, today, dir, opts) {
+  const fixes = recs.filter(r => r.k === 'fix' && r.dir === dir), sign = dir === 'in' ? 1 : -1;
+  const out = singles(recs.filter(r => r.k !== 'fix'), dir, opts).filter(e => e.date <= today).map(e => ({ ...e, once: !(e.k === 'tx' && isFixed({ ...e, amount: sign * e.amount }, fixes)) }));
+  for (const t of recs) if (t.k === 'tx' && t.cat === 'umbuchung' && Math.sign(t.amount) === sign && t.date <= today && isFixed(t, fixes)) out.push({ ...t, amount: Math.abs(t.amount), once: false });
+  const real = [...out], gap = (e, d) => Math.abs(days(e.date) - days(d));
+  for (const f of fixes.filter(f => f.last)) {
     for (let i = 0, d = f.last; d <= today && i < 1200; i++, d = f.interval === 'w' ? new Date((days(f.last) + i * 7) * 864e5).toISOString().slice(0, 10) : addMonths(f.last, f.interval * i)) {
-      const j = real.findIndex(e => near(e.amount, f.amount, 0.05) && Math.abs(days(e.date) - days(d)) <= 5);
-      if (j >= 0) real.splice(j, 1); else out.push({ ...f, date: d, plan: true });
+      const fits = e => (f.key && e.key === f.key ? gap(e, d) <= (f.interval === 'w' ? 3 : 14) : !f.key && near(e.amount, f.amount, 0.05) && gap(e, d) <= 5);
+      const hit = real.filter(fits).sort((a, b) => Math.abs(a.amount - f.amount) - Math.abs(b.amount - f.amount) || gap(a, d) - gap(b, d))[0];
+      if (hit) { hit.once = false; real.splice(real.indexOf(hit), 1); } else out.push({ ...f, date: d, plan: true, once: false });
     }
   }
   return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
+export const received = (recs, today) => flow(recs, today, 'in');
+
+// Was in einem Monat wirklich ein- und abging. bank: letzter eingelesener Kontoumsatz, nodate: Regelmäßiges ohne Zahltag.
+export function monthly(recs, today, month, opts) {
+  const counts = e => !opts?.off?.has(e.cat), sum = l => l.reduce((a, e) => a + e.amount, 0);
+  const inc = flow(recs, today, 'in'), out = flow(recs, today, 'out', opts).filter(counts), here = l => l.filter(e => e.date.startsWith(month));
+  return {
+    in: sum(here(inc)), once: sum(here(inc).filter(e => e.once)), out: sum(here(out)), anyIn: inc.length > 0 || recs.some(r => r.k === 'fix' && r.dir === 'in'),
+    first: [...inc, ...out].reduce((a, e) => (e.date < a ? e.date : a), today).slice(0, 7),
+    bank: recs.reduce((a, r) => (r.k === 'tx' && r.date > a ? r.date : a), ''), nodate: recs.filter(r => r.k === 'fix' && !r.last && (r.dir === 'in' || counts(r))).length,
+  };
 }
 
 export const BIG = 50000; // Einzelposten ab 500 € werden auf 12 Monate verteilt statt hochgerechnet.
@@ -580,8 +595,8 @@ export function totals(recs, today, opts) {
   const sum = (l, f) => l.reduce((a, x) => a + f(x), 0), yearly = f => f.amount * perYear(f.interval);
   const min = addMonths(today, -12).slice(0, 7), month = e => e.date.slice(0, 7);
   const fixY = sum(fixes.filter(f => f.dir === 'out' && counts(f.cat)), yearly);
-  const single = sum(oneOffIncome(recs, opts).filter(e => month(e) > min && month(e) <= cur), e => e.amount);
-  const inY = sum(fixes.filter(f => f.dir === 'in'), yearly) + single;
+  // Einmalige Einnahmen verzerren den Durchschnitt und stehen deshalb nur als eigene Summe da.
+  const onceY = sum(received(recs, today).filter(e => e.once && month(e) > min), e => e.amount), inY = sum(fixes.filter(f => f.dir === 'in'), yearly);
   const small = ev.filter(e => e.amount < BIG), big = ev.filter(e => e.amount >= BIG && month(e) > min && month(e) <= cur);
   const months = [...new Set(small.map(month))].filter(m => m < cur && m >= min);
   const use = months.length ? months : [cur], share = [];
@@ -591,7 +606,7 @@ export function totals(recs, today, opts) {
   for (const f of fixes) if (f.dir === 'out') cats.set(f.cat, (cats.get(f.cat) || 0) + yearly(f) / 12);
   for (const [c, a] of share) cats.set(c, (cats.get(c) || 0) + a);
   return {
-    fixM: fixY / 12, fixY, varM, varY: varM * 12, inM: inY / 12, inY, avgMonths: months.length, big: big.length,
+    fixM: fixY / 12, fixY, varM, varY: varM * 12, inM: inY / 12, inY, onceY, avgMonths: months.length, big: big.length,
     totalM: fixY / 12 + varM, totalY: fixY + varM * 12,
     cats: [...cats].map(([cat, m]) => ({ cat, m })).filter(c => c.m > 0).sort((a, b) => b.m - a.m), everyday: ev,
   };

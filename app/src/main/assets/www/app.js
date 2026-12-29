@@ -97,7 +97,7 @@ window.onNative = (type, d) => {
 const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
-let area = 'start', tab = 'home', month = today().slice(0, 7), pickM = 0;
+let area = 'start', tab = 'home', month = today().slice(0, 7), pickM = 0, heroV = 'mon', heroM = '';
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', fix: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', more: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -143,14 +143,34 @@ function catCard(cats, off) {
 }
 const redraw = () => { const y = $('#view').scrollTop; render(); $('#view').scrollTop = y; };
 
+// Grünes Feld: ein Monat zum Blättern oder der Durchschnitt.
+function hero(t, off, skipped) {
+  const tab = (v, l) => `<button data-a="herov" data-v="${v}" class="${heroV === v ? 'on' : ''}" aria-pressed="${heroV === v}">${l}</button>`, notes = [], inc = 'Einnahmen <span aria-hidden="true">›</span>';
+  let html;
+  if (heroV === 'mon') {
+    const cur = today().slice(0, 7), m = heroM && heroM < cur ? heroM : cur, x = C.monthly(live, today(), m, { ...opts(), off }), rest = x.in - x.out, end = m === cur ? today() : C.addMonths(m + '-01', 1);
+    html = `<div class="hpg"><button data-a="herom" data-v="${C.addMonths(m + '-01', -1).slice(0, 7)}" aria-label="Voriger Monat" ${m <= x.first ? 'disabled' : ''}>‹</button><b>${mLong(m)}</b><button data-a="herom" data-v="${C.addMonths(m + '-01', 1).slice(0, 7)}" aria-label="Nächster Monat" ${m >= cur ? 'disabled' : ''}>›</button></div>
+<div class="big">${x.anyIn ? `<button data-a="income"><span>${inc}</span><b>${eur0(x.in)}</b>${x.once ? `<em>davon einmalig ${eur0(x.once)}</em>` : ''}</button>` : ''}<div><span>Kosten</span><b>${eur0(x.out)}</b>${m === cur ? '<em>bisher</em>' : ''}</div></div>
+${x.anyIn ? `<div class="rest"><span>${rest >= 0 ? 'Bleibt übrig' : 'Fehlt'}</span><b>${eur0(Math.abs(rest))}</b></div>` : ''}`;
+    if (x.bank && (new Date(end) - new Date(x.bank)) / 864e5 > 4) notes.push(`Kontoauszug eingelesen bis ${dShort(x.bank)}. Danach zählen nur eure Einträge.`);
+    if (x.nodate) notes.push(`${x.nodate === 1 ? '1 regelmäßiger Eintrag' : x.nodate + ' regelmäßige Einträge'} ohne Datum nicht mitgezählt`);
+  } else {
+    const tr = (n, a, b, c = '') => `<tr class="${c}"><td>${n}</td><td>${eur0(a)}</td><td>${eur0(b)}</td></tr>`;
+    html = `<table><tr><th>Im Durchschnitt</th><th>Monat</th><th>Jahr</th></tr>${t.inY ? tr(`<button>${inc}</button>`, t.inM, t.inY, 'tap" data-a="income') : ''}${tr('Kosten', t.totalM, t.totalY)}${tr('Fixkosten', t.fixM, t.fixY, 'part')}${tr(t.avgMonths > 1 ? `Alltag (Ø ${t.avgMonths} Monate)` : 'Alltag', t.varM, t.varY, 'part')}${t.inY ? tr(t.inY >= t.totalY ? 'Bleibt übrig' : 'Fehlt', Math.abs(t.inM - t.totalM), Math.abs(t.inY - t.totalY), 'left') : ''}</table>`;
+    if (t.onceY) notes.push(`Einmalige Einnahmen zählen hier nicht mit. Letzte 12 Monate: ${eur0(t.onceY)}`);
+    if (t.onceY && !t.inY) notes.push('Kommt Geld regelmäßig, zum Beispiel Gehalt, stell den Eintrag auf „Monatlich“.');
+  }
+  if (skipped) notes.push(`${skipped === 1 ? '1 Posten' : skipped + ' Posten'} ohne Haken nicht mitgezählt`);
+  return `<section class="hero"><div class="htab">${tab('mon', 'Monat')}${tab('avg', 'Durchschnitt')}</div>${html}${notes.map(n => `<p class="skip">${n}</p>`).join('')}</section>`;
+}
+
 const VIEW = {
   home() {
     if (!live.some(r => ['fix', 'exp', 'tx'].includes(r.k))) return updateBox() + `<section class="card empty"><h2>Was kostet euer Haushalt?</h2><p class="soft">Lies einen Kontoauszug ein. Die App sucht heraus, was monatlich und was jährlich abgeht.</p><button class="btn" data-a="import">Kontoauszug einlesen</button><button class="btn alt" data-a="add">Von Hand eintragen</button>${S.cfg.sync ? '' : '<button class="btn alt" data-a="join">Mit anderem Handy verbinden</button>'}</section>`;
     const off = offCats(), t = C.totals(live, today(), { ...opts(), off }), skipped = t.cats.filter(c => off.has(c.cat)).length, fc = C.forecast(live, today()), max = Math.max(...fc.map(f => f.base + f.extra), 1);
-    const f = fc[pickM], tr = (n, a, b, c = '') => `<tr class="${c}"><td>${n}</td><td>${eur0(a)}</td><td>${eur0(b)}</td></tr>`;
+    const f = fc[pickM];
     const soon = by('fix').filter(x => x.dir === 'out' && x.interval !== 'w' && x.interval !== 1 && x.last).map(x => ({ x, d: C.nextDue(x, today()) })).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 4);
-    return updateBox() + `<section class="hero"><div class="big"><div><span>Kosten im Monat</span><b>${eur0(t.totalM)}</b></div><div><span>Kosten im Jahr</span><b>${eur0(t.totalY)}</b></div></div>
-<table><tr><th></th><th>Monat</th><th>Jahr</th></tr>${tr('Fixkosten', t.fixM, t.fixY)}${tr(t.avgMonths > 1 ? `Alltag (Ø ${t.avgMonths} Monate)` : 'Alltag', t.varM, t.varY)}${t.inY ? tr('<button>Einnahmen <span aria-hidden="true">›</span></button>', t.inM, t.inY, 'tap" data-a="income') + tr(t.inY >= t.totalY ? 'Bleibt übrig' : 'Fehlt', Math.abs(t.inM - t.totalM), Math.abs(t.inY - t.totalY), 'left') : ''}</table>${skipped ? `<p class="skip">${skipped === 1 ? '1 Posten' : skipped + ' Posten'} ohne Haken nicht mitgezählt</p>` : ''}</section>
+    return updateBox() + `${hero(t, off, skipped)}
 ${t.cats.length ? catCard(t.cats, off) : ''}
 ${t.fixY ? `<section class="card"><h2>Fixkosten der nächsten 12 Monate</h2><div class="legend"><span><i></i>Laufend</span><span><i class="e"></i>Quartal, Halbjahr, Jahr</span></div>
 <div class="chart">${fc.map((x, i) => `<button data-a="pickm" data-v="${i}" class="${i === pickM ? 'on' : ''}" aria-label="${mLong(x.month)}: ${eur0(x.base + x.extra)}">${x.extra ? `<i class="e" style="height:${x.extra / max * 92}%"></i>` : ''}<i style="height:${x.base / max * 92}%"></i></button>`).join('')}</div>
@@ -357,6 +377,7 @@ const A = {
   dir: e => { readEntry(); E.dir = e.v; drawEntry(); }, iv: e => { readEntry(); E.iv = e.v === '' || e.v === 'w' ? e.v : +e.v; drawEntry(); }, ivmore: () => { readEntry(); E.more = true; drawEntry(); },
   save: saveEntry,
   delete: () => { const r = E.rec; del(r.id); if (r.k === 'fix' && r.key) put({ id: 'g' + C.hash(r.key + r.dir), k: 'ign', key: r.key, dir: r.dir }); closeSheet(); toast('Gelöscht.'); },
+  herov: e => { heroV = e.v; redraw(); }, herom: e => { heroM = e.v; redraw(); },
   mon: e => { month = C.addMonths(month + '-01', +e.v).slice(0, 7); render(); }, pickm: e => { pickM = +e.v; redraw(); },
   cat: e => {
     const fx = by('fix').filter(f => f.dir === 'out' && f.cat === e.v), ev = C.everyday(live, opts()).filter(x => x.cat === e.v).slice(0, 40);

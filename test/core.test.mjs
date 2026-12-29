@@ -43,7 +43,7 @@ test('Summen, Wochen, keine Doppelzählung', () => {
     { k: 'exp', dir: 'out', amount: 120000, date: '2026-02-20', cat: 'einkauf' },
   ];
   const t = C.totals(r, '2026-03-15');
-  assert.equal(t.fixY, 52000 + 12000 + 60000); assert.equal(t.varM, 4000 + 10000); assert.equal(t.inY, 2412000); assert.equal(t.totalY, t.fixY + 168000);
+  assert.equal(t.fixY, 52000 + 12000 + 60000); assert.equal(t.varM, 4000 + 10000); assert.equal(t.inY, 2400000); assert.equal(t.onceY, 12000); assert.equal(t.totalY, t.fixY + 168000);
   const o = C.totals(r, '2026-03-15', { off: new Set(['kinder', 'lebensmittel']) });
   assert.equal(o.fixY, 12000 + 60000); assert.equal(o.varM, 10000); assert.equal(o.totalY, 72000 + 120000); assert.equal(o.inY, t.inY); assert.deepEqual(o.cats, t.cats);
   assert.equal(C.forecast(r, '2026-03-15').find(m => m.month === '2027-02').extra, 12000);
@@ -116,7 +116,19 @@ test('Einnahmen mit Datum: Konto, von Hand und regelmäßig, nichts doppelt', ()
   const recs = [{ ...T('g1', 'firma', 280000, 'einnahmen'), date: '2026-01-30' }, { ...T('g2', 'firma', 281000, 'einnahmen'), date: '2026-02-27' }, { ...T('u', 'sparkonto', 9900, 'umbuchung'), date: '2026-02-01' }, { ...T('x', 'markt', -500, 'einkauf'), date: '2026-02-01' },
     { id: 'f1', k: 'fix', dir: 'in', key: 'firma', amount: 281000, interval: 1, last: '2026-02-27' }, { id: 'f2', k: 'fix', dir: 'in', amount: 25500, interval: 1, last: '2026-01-31' },
     { ...T('k', 'familienkasse', 25500, 'einnahmen'), date: '2026-02-27' }, { id: 'f3', k: 'fix', dir: 'in', amount: 100, interval: 1, last: null }, { id: 'e', k: 'exp', dir: 'in', amount: 4000, date: '2026-03-02' }];
-  assert.deepEqual(C.received(recs, '2026-03-31').map(e => [e.date, e.id, !!e.plan]), [['2026-03-31', 'f2', true], ['2026-03-02', 'e', false], ['2026-02-27', 'g2', false], ['2026-02-27', 'k', false], ['2026-01-31', 'f2', true], ['2026-01-30', 'g1', false]]);
+  assert.deepEqual(C.received(recs, '2026-03-31').map(e => [e.date, e.id, !!e.plan]), [['2026-03-31', 'f2', true], ['2026-03-27', 'f1', true], ['2026-03-02', 'e', false], ['2026-02-27', 'g2', false], ['2026-02-27', 'k', false], ['2026-01-31', 'f2', true], ['2026-01-30', 'g1', false]]);
+});
+test('Ein Monat: echte Beträge, Einmaliges getrennt, nichts doppelt', () => {
+  const recs = [{ ...T('g', 'firma', 280000, 'einnahmen'), date: '2026-02-27' }, { ...T('b', 'verkauf', 240000, 'einnahmen'), date: '2026-02-10' }, { ...T('m', 'vermieter', -98000, 'wohnen'), date: '2026-02-03' },
+    { ...T('s', 'depot', -10000, 'umbuchung'), date: '2026-02-05' }, { ...T('v', 'sparkonto', -50000, 'umbuchung'), date: '2026-02-05' }, { ...T('r', 'rewe', -5000, 'lebensmittel'), date: '2026-02-06' }, { ...T('h', 'huk', -60000, 'versicherung'), date: '2026-01-02' },
+    { id: 'f1', k: 'fix', dir: 'in', key: 'firma', amount: 280000, interval: 1, last: '2026-02-27', cat: 'einnahmen' }, { id: 'f2', k: 'fix', dir: 'out', key: 'vermieter', amount: 98000, interval: 1, last: '2026-02-03', cat: 'wohnen' },
+    { id: 'f3', k: 'fix', dir: 'out', key: 'depot', amount: 10000, interval: 1, last: '2026-02-05', cat: 'umbuchung' }, { id: 'f4', k: 'fix', dir: 'out', key: 'huk', amount: 60000, interval: 12, last: '2026-01-02', cat: 'versicherung' },
+    { id: 'f5', k: 'fix', dir: 'out', amount: 700, interval: 1, last: null, cat: 'abo' }];
+  const m = (mo, o) => C.monthly(recs, '2026-03-15', mo, o), feb = m('2026-02');
+  assert.deepEqual([feb.in, feb.once, feb.out, feb.first, feb.bank, feb.nodate], [520000, 240000, 113000, '2026-01', '2026-02-27', 1]);
+  assert.deepEqual([m('2026-01').out, m('2026-03').in, m('2026-03').out], [60000, 0, 108000]);
+  assert.equal(m('2026-02', { off: new Set(['wohnen']) }).out, 15000);
+  const t = C.totals(recs, '2026-03-15'); assert.deepEqual([t.inM, t.onceY], [280000, 240000]);
 });
 
 test('Aufgaben: gleichzeitige Änderungen an verschiedenen Feldern bleiben beide erhalten', () => {
