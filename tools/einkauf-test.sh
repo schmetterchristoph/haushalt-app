@@ -9,7 +9,7 @@ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 60; adb shell am sta
 adb logcat -c; shot 1-start
 tap "Einkaufszettel"; shot 2-leer
 tap "Was braucht ihr\?|android.widget.EditText"; adb shell input text "Butter"; sleep 5; shot 3-tippen; adb shell input keyevent 66; sleep 2
-adb shell input text "2%sMilch"; sleep 1; adb shell input keyevent 66; sleep 6; shot 4-liste
+adb shell input text "Milch"; sleep 1; adb shell input keyevent 66; sleep 6; shot 4-liste
 adb shell input keyevent 4; sleep 2; shot 5-liste; tap "Butter(?! abhaken)[^\"]*"; sleep 3; shot 6-artikel
 tap "Fertig"; sleep 1
 adb shell input keyevent 4; sleep 1; ui | grep -q "Was braucht ihr" || tap "Einkaufszettel"

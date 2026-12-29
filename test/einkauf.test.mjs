@@ -2,9 +2,9 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import * as W from '../app/src/main/assets/www/waren.js';
 const k = W.keyOf, eq = assert.deepEqual;
 
-test('Eingaben: Menge und Name', () => {
-  for (const [t, n, a] of [['500 g Hackfleisch', 'Hackfleisch', '500 g'], ['500g hackfleisch', 'Hackfleisch', '500 g'], ['2 Milch', 'Milch', '2 ×'], ['Milch 2x', 'Milch', '2 ×'], ['Cola 1,5 l', 'Cola', '1,5 l'], ['2 Dosen Mais', 'Mais', '2 Dosen'], ['1/2 Gurke', 'Gurke', '0,5 Stück'],
-    ['Rote Zwiebeln', 'Rote Zwiebeln', ''], ['H-Milch', 'H-Milch', ''], ['Mehl 1050', 'Mehl 1050', ''], ['Mehl 405', 'Mehl 405', ''], ['2 Mehl 1050', 'Mehl 1050', '2 ×'], ['Mehl 1050 1 kg', 'Mehl 1050', '1 kg'], ['3 Rote Paprika', 'Rote Paprika', '3 ×'], ['7 Up', 'Up', '7 ×'], ['1 EL Öl', 'Öl', '1 EL']]) { const p = W.parseItem(t); eq([p.name, W.amtText(p.amts)], [n, a], t); }
+test('Zahlen in der Suche sind nie eine Menge', () => {
+  for (const [t, n, bare] of [['Mehl 1050', 'Mehl 1050', 'Mehl'], ['2 milch', '2 milch', 'milch'], ['500 g Hackfleisch', '500 g Hackfleisch', 'Hackfleisch'], ['  cola   1,5 l', 'Cola 1,5 l', 'Cola'], ['7 Up', '7 Up', 'Up'], ['1050', '1050', '1050'], ['4711', '4711', '4711']]) eq([W.cleanName(t), W.noNumbers(W.cleanName(t))], [n, bare], t);
+  eq([W.toAmt(1.5, 'kg'), W.toAmt(2, ''), W.toAmt(1, 'Dose')], [{ v: 1500, u: 'g' }, { v: 2, u: '' }, { v: 1, u: 'Dose' }]);
   eq(W.parseSize('6 x 1,5 l'), { v: 9000, u: 'ml' }); eq(W.parseSize('2.000 Blatt'), { v: 2000, u: 'blatt' }); eq(W.parseSize('800 g'), { v: 800, u: 'g' }); eq(W.parseSize('3 x 25 g'), { v: 75, u: 'g' }); eq(W.parseSize('62.5 g'), { v: 62.5, u: 'g' }); eq(W.parseSize(''), null);
   eq(W.amtText(W.parseAmount('1 kg + 2')), '1 kg + 2 ×'); eq(W.parseAmount('viel'), []);
 });
@@ -12,6 +12,7 @@ test('Einzahl und Mehrzahl sind derselbe Artikel, Abteilung wird erkannt', () =>
   assert.equal(k('Tomate'), k('Tomaten')); assert.equal(k('Kartoffel'), k('kartoffeln')); assert.equal(k('Ei'), k('Eier')); assert.notEqual(k('Milch'), k('Milchreis'));
   eq(['Bergkäse', 'Vollmilch', 'Bio Tomaten', 'Haarshampoo', 'Schraube', 'Eiersalat'].map(W.aisleOf), ['kuehl', 'kuehl', 'obst', 'drog', 'sonst', 'obst']);
 });
+test('Derselbe Artikel heißt überall gleich', () => { eq(['tomate', 'Ei', 'Mehl 1050', 'Omas Kuchen'].map(W.properName), ['Tomaten', 'Eier', 'Mehl 1050', 'Omas Kuchen']); });
 test('Produkte: die Sache selbst, nicht was nur so ähnlich heißt', () => {
   const P = (name, c, size, a) => ({ name, brand: '', c, ...W.parseSize(size), aisles: a });
   const milk = [P('Frische Vollmilch 3,5 % 1 l', 95, '1 l', ['Milch']), P('Frische Milch 1,5 % 1 l, fettarm', 85, '1 l', ['Milch']), P('Kondensmilch 4 % 340 g', 69, '340 g', ['Milch']), P('Milchaufschäumer', 1299), P('Milchdrink 500 ml, Erdbeere', 89, '500 ml', ['Milch'])];
@@ -57,7 +58,7 @@ test('Vergleich rechnet auf gleiche Menge und nennt nur mit genug Preisen einen 
   const r = W.compare([{ aldi: 100, rewe: 120, edeka: 90 }, { aldi: 100, rewe: 120 }, { aldi: 100, rewe: 90 }, {}]); eq([r.win.store, r.win.n, r.priced, r.all, r.mix], ['aldi', 3, 3, 4, 280]); eq(r.win.sums, [['aldi', 300], ['rewe', 330]]);
 });
 test('Gerichte: Zutaten zusammenzählen und auf Personen umrechnen', () => {
-  const Z = l => l.map(W.parseItem), a = { name: 'Bolognese', p: 2, z: Z(['500 g Hackfleisch', '1 Zwiebel', 'Salz']) }, b = { name: 'Chili', p: 4, z: Z(['800 g Hackfleisch', '2 Zwiebeln', '1 Dose Mais']) };
+  const Z = l => l.map(t => { const m = /^(\d+(?: (?:g|Dose))?) (.+)$/.exec(t); return m ? { name: m[2], amts: W.parseAmount(m[1]) } : { name: t, amts: [] }; }), a = { name: 'Bolognese', p: 2, z: Z(['500 g Hackfleisch', '1 Zwiebel', 'Salz']) }, b = { name: 'Chili', p: 4, z: Z(['800 g Hackfleisch', '2 Zwiebeln', '1 Dose Mais']) };
   eq(W.mergeMeals([{ meal: a, p: 4 }, { meal: b, p: 4 }]).map(z => [z.name, W.amtText(z.amts), z.from.length]), [['Hackfleisch', '1,8 kg', 2], ['Zwiebel', '4 ×', 2], ['Salz', '', 1], ['Mais', '1 Dose', 1]]);
 });
 test('Angebote: nur was ALDI heute als Angebot führt, nichts aus der Zukunft', () => {

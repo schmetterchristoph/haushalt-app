@@ -35,6 +35,8 @@ const stem = w => (w === 'eier' ? 'ei' : w.length > 4 ? w.replace(/(en|er|n|e|s)
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 export const keyOf = name => words(name).map(stem).join(' ');
 const KNOWN = new Map(); for (const [a, l] of Object.entries(CATALOG)) for (const n of l.split(',')) KNOWN.set(keyOf(n), { name: n, aisle: a });
+/** Schreibweise aus dem Katalog, sonst wie eingetippt: „tomate“ → „Tomaten“ */
+export const properName = n => KNOWN.get(keyOf(n))?.name || n;
 /** Abteilung für einen Namen: bekannter Artikel, sonst das längste bekannte Wort am Wortende (Bergkäse → Käse). */
 export function aisleOf(name) {
   const k = keyOf(name); if (KNOWN.has(k)) return KNOWN.get(k).aisle;
@@ -68,14 +70,13 @@ const SPOON = new Set(['EL', 'TL', 'Prise', 'Zehe', 'Scheibe']);
 const num = s => (/^\d+\/\d+$/.test(s) ? s.split('/')[0] / (+s.split('/')[1] || 1) : s === '½' ? .5 : s === '¼' ? .25 : +s.replace(',', '.'));
 const N = '(\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|½|¼)', W = '([A-Za-zÄÖÜäöüß]+)\\.?';
 const amount = (n, w) => { const f = fold(w || ''); if (!w) return { v: num(n), u: '' }; if (UNIT[f]) return { v: num(n) * UNIT[f][1], u: UNIT[f][0] }; if (PACK[f]) return { v: num(n), u: PACK[f] }; return null; };
-/** „500 g Hackfleisch“, „2 Milch“, „Milch 2x“, „Cola 1,5 l“ → Name und Menge. Eine bloße Zahl hinter dem Namen gehört zum Artikel: „Mehl 1050“ */
-export function parseItem(text) {
-  const s = text.replace(/\s+/g, ' ').trim(); let m, a;
-  if ((m = new RegExp(`^${N}\\s*${W}\\s+(.+)$`).exec(s)) && (a = amount(m[1], m[2])) && a.v > 0) return { name: cap(m[3]), amts: [a] };
-  if ((m = new RegExp(`^${N}\\s+(.+)$`).exec(s)) && num(m[1]) > 0) return { name: cap(m[2]), amts: [{ v: num(m[1]), u: '' }] };
-  if ((m = new RegExp(`^(.+?)\\s+${N}\\s*${W}$`).exec(s)) && (a = amount(m[2], m[3])) && a.v > 0) return { name: cap(m[1]), amts: [a] };
-  return { name: cap(s), amts: [] };
-}
+/** Was in der Suche steht, ist immer nur ein Name. Zahlen gehören dazu („Mehl 1050“) und werden nie zur Menge. */
+export const cleanName = text => cap(text.replace(/\s+/g, ' ').trim());
+/** Nur zum Finden ähnlicher Artikel: „Mehl 1050“ → „Mehl“ */
+export const noNumbers = n => n.replace(/(^|\s)\d+([.,]\d+)?\s*(kg|g|ml|l|x)?(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || n;
+/** Einheiten zur Auswahl von Hand */
+export const UNITS = [['', 'Stück'], ['g', 'g'], ['kg', 'kg'], ['ml', 'ml'], ['l', 'Liter'], ['Packung', 'Packung'], ['Dose', 'Dose'], ['Flasche', 'Flasche'], ['Kasten', 'Kasten'], ['Glas', 'Glas'], ['Becher', 'Becher'], ['Beutel', 'Beutel'], ['Bund', 'Bund'], ['Zehe', 'Zehe'], ['EL', 'EL'], ['TL', 'TL'], ['Prise', 'Prise']];
+export const toAmt = (v, u) => (u === 'kg' ? { v: v * 1000, u: 'g' } : u === 'l' ? { v: v * 1000, u: 'ml' } : { v, u });
 export function parseAmount(text) { const s = text.trim(); if (!s) return []; return s.split('+').map(p => { const m = new RegExp(`^${N}\\s*(?:${W})?$`).exec(p.trim()), a = m && amount(m[1], m[2]); return a && a.v > 0 ? a : null; }).filter(Boolean); }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export function addAmts(a = [], b = []) {

@@ -78,7 +78,7 @@ export function createShop(x) {
       if (!amts.length && !extra.from) { toast(`${o.name} steht schon auf dem Zettel.`); fresh = id; return o; }
       const r = { ...o, amts: W.addAmts(o.amts?.length || !extra.from ? (o.amts?.length ? o.amts : [{ v: 1, u: '' }]) : [], amts), from: [...new Set([...(o.from || []), ...(extra.from || [])])] }; put(r); fresh = id; return r;
     }
-    const r = { id, k: 'kauf', key, name: known?.name || name, amts, at: Date.now(), ...extra }; put(r); fresh = id; return r;
+    const r = { id, k: 'kauf', key, name: known?.name || W.properName(name), amts, at: Date.now(), ...extra }; put(r); fresh = id; return r;
   }
   function tick(id) {
     const i = get(id, 'kauf'); if (!i) return; const done = !i.done, day = done ? today() : i.day || today();
@@ -94,9 +94,9 @@ export function createShop(x) {
 
   const chips = () => `<div class="mk" role="group" aria-label="Wo kauft ihr gerade ein?"><button data-a="kstore" data-v="" class="${store ? '' : 'on'}" aria-pressed="${!store}">Alle</button>${Object.entries(W.STORES).map(([k, [l]]) => `<button data-a="kstore" data-v="${k}" class="${store === k ? 'on' : ''}" aria-pressed="${store === k}">${l}</button>`).join('')}</div>`;
   function row(i, p) {
-    const o = store && p.off?.[store], an = !i.done && (!store || store === 'aldi') && sale(i.key, i.name), sub = [W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
+    const o = store && p.off?.[store], an = !i.done && (!store || store === 'aldi') && sale(i.key, i.name), sub = [i.done && W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
     let r = ''; if (!i.done) r = store ? (o ? `<b>${eur(p.pay(store))}</b>${p.best === store && p.n > 1 ? '<em>am günstigsten</em>' : p.best !== store ? `<em>${store_(p.best)} günstiger</em>` : ''}` : '<span class="np">Preis?</span>') : p.best ? `<b>${eur(p.pay(p.best))}</b><em>${store_(p.best)}</em>` : '';
-    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${an ? `<span class="an">Angebot bei ALDI${was(an)}</span>` : ''}</span><span class="kp">${r}</span></button>${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
+    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${an ? `<span class="an">Angebot bei ALDI${was(an)}</span>` : ''}</span><span class="kp">${r}</span></button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
   }
   function group(l, way) {
     const m = new Map(W.aisleOrder(way).map(a => [a, []])); for (const e of l) m.get(e.p.a).push(e);
@@ -112,7 +112,7 @@ export function createShop(x) {
     const all = items(), openL = all.filter(i => !i.done).map(i => ({ i, p: priced(i) })), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), on = new Set(all.map(i => i.key)), nm = names();
     const deals = regular().filter(w => !on.has(w.key)).map(w => ({ w, p: sale(w.key, w.name) })).filter(e => e.p).slice(0, 8), dealH = deals.length ? `<section class="ks"><h3>Kauft ihr oft, bei ALDI gerade im Angebot</h3><div>${deals.map(e => `<button class="dl" data-a="ksug" data-id="${esc(e.w.id)}">${icon('add')}<span><b>${esc(e.w.name)} ${eur(e.p.c)}</b><small>${esc(e.p.name)}${was(e.p)}</small></span></button>`).join('')}</div></section>` : '';
     const sug = W.forecast(wares(), on, today()).filter(s => !deals.some(e => e.w.id === s.w.id)), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
-    if (!all.length) return `${sugH}${dealH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt, zum Beispiel „2 Milch“ oder „500 g Hackfleisch“. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
+    if (!all.length) return `${sugH}${dealH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
     let body;
     if (store) {
       const here = openL.filter(e => (e.i.st ? e.i.st === store : e.p.best === store || (W.carries(store, e.p.a) && (!e.p.best || !(store in e.p.c))))), rest = openL.filter(e => !here.includes(e));
@@ -132,7 +132,7 @@ export function createShop(x) {
   const stepper = (a, id, n) => `<span class="st"><button data-a="${a}" data-id="${esc(id)}" data-v="-1" aria-label="Eine Person weniger" ${n <= 1 ? 'disabled' : ''}>−</button><b>${n} ${n === 1 ? 'Person' : 'Personen'}</b><button data-a="${a}" data-id="${esc(id)}" data-v="1" aria-label="Eine Person mehr">+</button></span>`;
   function mealView(m) {
     return `<section class="card"><label class="f">Name<input id="k-mname" maxlength="80" autocomplete="off" value="${esc(m.name)}" placeholder="z. B. Spaghetti Bolognese"></label>${stepper('kmbase', m.id, m.p || 2)}<p class="soft s" style="margin:8px 0 0">Für so viele Personen gelten die Mengen.</p></section>
-<section class="card"><h2>Zutaten${m.z?.length ? ` <small>${m.z.length}</small>` : ''}</h2>${(m.z || []).map((z, n) => `<div class="sub kz"><span class="ki">${W.AISLES[aisle(W.keyOf(z.name), z.name)][1]}</span><b>${esc(z.name)}</b><input data-z="${n}" value="${esc(W.amtText(z.amts))}" placeholder="Menge" autocomplete="off" enterkeyhint="done" aria-label="Menge ${esc(z.name)}"><button class="sx" data-a="kzdel" data-v="${n}" aria-label="${esc(z.name)} entfernen">${icon('x')}</button></div>`).join('') || '<p class="soft">Tippt unten die Zutaten ein, zum Beispiel „500 g Hackfleisch“.</p>'}</section>
+<section class="card"><h2>Zutaten${m.z?.length ? ` <small>${m.z.length}</small>` : ''}</h2>${(m.z || []).map((z, n) => `<div class="sub kz"><span class="ki">${W.AISLES[aisle(W.keyOf(z.name), z.name)][1]}</span><b>${esc(z.name)}</b>${qtyBtn('kzqty', n, z)}<button class="sx" data-a="kzdel" data-v="${n}" aria-label="${esc(z.name)} entfernen">${icon('x')}</button></div>`).join('') || '<p class="soft">Tippt unten die Zutaten ein. Die Menge stellt ihr danach daneben ein.</p>'}</section>
 <button class="btn" data-a="kback">Fertig</button><button class="btn bad" data-a="kmdel">Gericht löschen</button>`;
   }
   function haveSheet() {
@@ -162,6 +162,19 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     const l = W.mergeMeals(picks); if (!l.length) return toast('Diese Gerichte haben noch keine Zutaten.');
     have = { ids, l: l.map(z => ({ ...z, have: (ware(z.key)?.h || 0) >= 2 })) }; haveSheet();
   }
+
+  // ---------- Menge ----------
+  // Zahlen aus der Suche sind nie eine Menge. Sie wird nur hier von Hand eingestellt.
+  const qtyBtn = (a, id, o) => { const t = W.amtText(o.amts); return `<button class="qb ${t ? 'on' : ''}" data-a="${a}" data-id="${esc(String(id))}" aria-label="Menge ${esc(o.name)}${t ? ': ' + esc(t) : ''}">${esc(t || 'Menge')}</button>`; };
+  let qty = null;
+  function qtySheet(o, save) {
+    const a = o.amts?.[0], big = a && (a.u === 'g' || a.u === 'ml') && a.v >= 1000; qty = { save, u: !a ? '' : big ? (a.u === 'g' ? 'kg' : 'l') : a.u };
+    const v = a ? (big ? a.v / 1000 : a.v) : '';
+    sheet(o.name, `${o.amts?.length > 1 ? `<p class="soft">Bisher: ${esc(W.amtText(o.amts))}. Eine neue Menge ersetzt das.</p>` : ''}<div class="qn"><button data-a="kqs" data-v="-1" aria-label="Weniger">−</button><input id="k-qty" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Menge" placeholder="0" value="${String(v).replace('.', ',')}"><button data-a="kqs" data-v="1" aria-label="Mehr">+</button></div>
+<div class="mk wrap">${W.UNITS.map(([u, n]) => `<button data-a="kqu" data-v="${u}" class="${u === qty.u ? 'on' : ''}" aria-pressed="${u === qty.u}">${n}</button>`).join('')}</div><button class="btn" data-a="kqok">Fertig</button><button class="btn alt" data-a="kqno">Ohne Menge</button>`);
+  }
+  const qtyVal = () => { const v = parseFloat($('#k-qty').value.replace(',', '.')); return v > 0 && v < 1e6 ? v : 0; };
+  const saveItem = id => amts => { const i = get(id, 'kauf'); if (i) put({ ...i, amts }); }, saveZ = (m, key) => amts => { const g = get(m, 'gericht'); if (g) put({ ...g, z: g.z.map(z => (W.keyOf(z.name) === key ? { ...z, amts } : z)) }); };
 
   // ---------- Artikel ----------
   function itemSheet(id) {
@@ -193,28 +206,38 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
   }
 
   // ---------- Eingabe mit Vorschlägen ----------
-  const composer = () => `<form id="kform" class="comp" style="--c:#6dbbff"><div id="k-sug"></div><div class="line"><input id="k-new" autocomplete="off" autocorrect="off" enterkeyhint="done" maxlength="120" placeholder="${meal ? 'Zutat, z. B. 500 g Hackfleisch' : 'Was braucht ihr?'}" aria-label="${meal ? 'Zutat' : 'Was braucht ihr?'}" value="${esc(typing)}"><button aria-label="Eintragen">${icon('add')}</button></div></form>`;
+  const composer = () => `<form id="kform" class="comp" style="--c:#6dbbff"><div id="k-sug"></div><div class="line"><input id="k-new" autocomplete="off" autocorrect="off" enterkeyhint="done" maxlength="120" placeholder="${meal ? 'Welche Zutat?' : 'Was braucht ihr?'}" aria-label="${meal ? 'Zutat' : 'Was braucht ihr?'}" value="${esc(typing)}"><button aria-label="Eintragen">${icon('add')}</button></div></form>`;
   let found = { q: '', l: [] };
   // Beim Tippen reicht der Wortanfang, für Preise nicht.
   const starts = (key, p) => W.keyOf(`${p.brand || ''} ${p.name}`).split(' ').some(w => w.startsWith(key)) || W.fits(key, p.name, p.brand) > 0;
   function reported(key) { const out = []; for (const [s, l] of Object.entries(rep)) for (const p of l) if (starts(key, p)) out.push({ ...p, s }); return out.sort((a, b) => W.fits(key, b.name, b.brand) - W.fits(key, a.name, a.brand) || (a.t < b.t ? 1 : -1)); }
+  // Eine Suche für Zettel und Gerichte: oben Artikel, darunter bestimmte Produkte aus den Märkten.
   function suggest() {
-    const box = $('#k-sug'); if (!box) return; const p = W.parseItem(typing), q = typing.trim() && p.name; if (!q) { box.innerHTML = ''; return; }
-    const key = W.keyOf(q), plain = q.replace(/(\s+\d+)+$/, ''), bare = W.keyOf(plain); let l = W.complete(q, wares());
+    const box = $('#k-sug'); if (!box) return; const q = W.cleanName(typing); if (!W.keyOf(q)) { box.innerHTML = ''; return; }
+    const key = W.keyOf(q), plain = W.noNumbers(q), bare = W.keyOf(plain); let l = W.complete(q, wares(), 4);
     // „Mehl 1050“: erst genau das, dann Ähnliches ohne die Zahl.
-    if (plain !== q && l.length < 4) { const own = [{ name: q }, ...l]; l = [...own, ...W.complete(plain, wares())].filter((s, i, a) => a.findIndex(t => W.keyOf(t.name) === W.keyOf(s.name)) === i).slice(0, 6); }
-    const match = (list, f) => { const m = list.filter(p => f(key, p)); return m.length || bare === key ? m : list.filter(p => f(bare, p)); }, al = found.q === key ? found.l : [], amt = W.amtText(p.amts);
-    const prod = !meal && q.length > 2 ? [...match(al, starts).slice(0, 4).map(a => ({ ...a, s: 'aldi' })), ...reported(key).filter(r => !al.length || r.s !== 'aldi').slice(0, 4)] : [];
-    box.innerHTML = `<div class="sg">${l.map(s => `<button type="button" data-a="ktake" data-v="${esc(s.name)}">${amt ? `<small>${esc(amt)}</small> ` : ''}${esc(s.name)}</button>`).join('')}</div>${prod.length ? `<div class="sp">${prod.map(a => `<button type="button" data-a="ktake" data-v="${esc(a.name.replace(/\s+\d+([.,]\d+)?\s*(kg|g|ml|l)\b.*$/i, ''))}" data-id="${a.s === 'aldi' && a.id ? esc(a.id) : ''}"><span><b>${esc(a.name)}</b><small>${esc([store_(a.s), a.brand, a.id ? '' : 'gemeldet ' + dShort(a.t)].filter(Boolean).join(', '))}</small></span><em>${eur(a.c)}</em></button>`).join('')}</div>` : ''}`;
-    clearTimeout(sugT); if (!meal && q.length > 2 && found.q !== key) sugT = setTimeout(async () => { const r = await lookup(key, q); if (r && W.keyOf(W.parseItem(typing).name) === key) { found = { q: key, l: r }; suggest(); } }, 500);
+    if (plain !== q) l = [...l, ...W.complete(plain, wares(), 4)];
+    if (!l.some(s => W.keyOf(s.name) === key) && (q.length > 2 || !l.length)) plain !== q || !l.length ? l.unshift({ name: q }) : l.splice(3, 0, { name: q });
+    l = l.filter((s, i, a) => a.findIndex(t => W.keyOf(t.name) === W.keyOf(s.name)) === i).slice(0, 4);
+    const match = (list, f) => { const m = list.filter(p => f(key, p)); return m.length || bare === key ? m : list.filter(p => f(bare, p)); }, al = found.q === key ? found.l : [];
+    const prod = q.length > 2 ? [...match(al, starts).slice(0, 3).map(a => ({ ...a, s: 'aldi' })), ...reported(key).filter(r => !al.length || r.s !== 'aldi').slice(0, 2)] : [];
+    const z = meal && new Set((get(meal, 'gericht')?.z || []).map(e => W.keyOf(e.name)));
+    const art = l.map(s => {
+      const k = W.keyOf(s.name), r = priced({ key: k, name: s.name, amts: [] }), here = meal ? z.has(k) : get(W.itemId(k), 'kauf') && !get(W.itemId(k), 'kauf').done;
+      const note = here ? (meal ? 'schon im Gericht' : 'steht auf dem Zettel') : s.own > 1 ? 'kauft ihr oft' : s.own === undefined ? 'neu eintragen' : '';
+      return `<button type="button" data-a="ktake" data-v="${esc(s.name)}"><i>${W.AISLES[r.a][1]}</i><span><b>${esc(s.name)}</b>${note ? `<small>${note}</small>` : ''}</span>${r.best ? `<em>${eur(r.pay(r.best))}<small>${store_(r.best)}</small></em>` : ''}</button>`;
+    }).join('');
+    box.innerHTML = art + (prod.length ? `<h3>Bestimmtes Produkt</h3>${prod.map(a => `<button type="button" data-a="ktake" data-v="${esc(a.name.replace(/\s+\d+([.,]\d+)?\s*(kg|g|ml|l)\b.*$/i, ''))}" data-id="${a.s === 'aldi' && a.id ? esc(a.id) : ''}"><span><b>${esc(a.name)}</b><small>${esc([a.brand, a.sale ? 'Angebot' : '', a.id ? '' : 'gemeldet ' + dShort(a.t)].filter(Boolean).join(', '))}</small></span><em>${eur(a.c)}<small>${store_(a.s)}</small></em></button>`).join('')}` : '');
+    clearTimeout(sugT); if (q.length > 2 && found.q !== key) sugT = setTimeout(async () => { const r = await lookup(key, q); if (r && W.keyOf(typing) === key) { found = { q: key, l: r }; suggest(); } }, 500);
   }
+  // Derselbe Artikel heißt überall gleich, auf dem Zettel wie in den Gerichten.
+  const nameOf = n => ware(W.keyOf(n))?.name || W.properName(n);
   function enter(name, pin) {
-    const p = W.parseItem(typing), n = (name || p.name).trim(); if (!n) return;
-    if (meal) { const m = get(meal, 'gericht'), z = [...(m.z || [])], k = W.keyOf(n), o = z.findIndex(q => W.keyOf(q.name) === k); o >= 0 ? z[o] = { ...z[o], amts: W.addAmts(z[o].amts, p.amts) } : z.push({ name: n, amts: p.amts }); saveMeal({ z }); }
-    else {
-      const r = add(n, p.amts); if (pin && r) { put(learn(r.key, r.name, { aldi: pin })); const a = found.l.find(q => q.id === pin); if (a) { web[r.key] = { t: today(), l: [a, ...found.l.filter(q => q !== a)] }; saveWeb(); } }
-    }
-    typing = ''; $('#nav').innerHTML = composer(); draw(); $('#k-new').focus({ preventScroll: true }); if (!meal) { $(`[data-i="${fresh}"]`)?.scrollIntoView({ block: 'nearest' }); refresh(); }
+    const n = nameOf((name || W.cleanName(typing)).trim()), k = W.keyOf(n); if (!k) return;
+    if (meal) { const m = get(meal, 'gericht'), z = m.z || []; if (z.some(q => W.keyOf(q.name) === k)) toast(`${n} ist schon im Gericht.`); else saveMeal({ z: [...z, { name: n, amts: [] }] }); }
+    else add(n);
+    if (pin) { put(learn(k, n, { aldi: pin })); const a = found.l.find(q => q.id === pin); if (a) { web[k] = { t: today(), l: [a, ...found.l.filter(q => q !== a)] }; saveWeb(); } }
+    typing = ''; $('#nav').innerHTML = composer(); draw(); $('#k-new').focus({ preventScroll: true }); if (!meal) { $(`[data-i="${fresh}"]`)?.scrollIntoView({ block: 'nearest' }); refresh(); } else { const v = $('#view'), e = [...v.querySelectorAll('.kz')].pop(); e?.scrollIntoView({ block: 'nearest' }); }
   }
   function saveMeal(patch) { const m = get(meal, 'gericht'); if (m) put({ ...m, ...patch }); }
   function flush() { const m = meal && get(meal, 'gericht'), e = $('#k-mname'); if (m && e && e.value.trim() && e.value.trim() !== m.name) saveMeal({ name: e.value.trim() }); }
@@ -235,6 +258,10 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
     kauf: () => { x.show(); tab = 'liste'; meal = null; tidy(); render(); top(); refresh(); },
     ktab: e => { tab = e.v; typing = ''; $('#nav').innerHTML = ''; render(); top(); }, kstore: e => { store = e.v; localStorage.setItem('markt', store); render(); },
     ktick: e => { tick(e.id); render(); }, kopen: e => { const i = get(e.id, 'kauf'); if (!i) return; itemSheet(e.id); if (web[i.key]?.t !== today()) lookup(i.key, i.name).then(l => { if (l && open?.id === e.id && !document.activeElement?.closest('.sheet input, .sheet select') && !$('.sheet [data-dirty]')) itemSheet(e.id); }); },
+    kqty: e => { const i = get(e.id, 'kauf'); if (i) qtySheet(i, saveItem(i.id)); }, kzqty: e => { flush(); const z = get(meal, 'gericht')?.z[e.id]; if (z) qtySheet(z, saveZ(meal, W.keyOf(z.name))); },
+    kqs: e => { const s = { g: 50, ml: 50, kg: .5, l: .5 }[qty.u] || 1; $('#k-qty').value = String(Math.max(0, Math.round((qtyVal() + s * e.v) * 100) / 100) || '').replace('.', ','); },
+    kqu: e => { qty.u = e.v; for (const b of document.querySelectorAll('[data-a=kqu]')) { b.classList.toggle('on', b.dataset.v === e.v); b.setAttribute('aria-pressed', b.dataset.v === e.v); } },
+    kqok: () => { const v = qtyVal(); if (!v && $('#k-qty').value.trim()) return toast('Bitte eine Zahl eintragen.'); qty.save(v ? [W.toAmt(v, qty.u)] : []); closeSheet(); render(); }, kqno: () => { qty.save([]); closeSheet(); render(); },
     kxdel: e => { held = ''; del(e.id); render(); toast('Vom Zettel gelöscht.'); },
     ksug: e => { const w = get(e.id, 'ware'); if (w) { add(w.name); render(); refresh(); } }, ktake: e => enter(e.v, e.id), kcomp: compSheet,
     kpin: e => { readItem(); const i = get(open.id, 'kauf'); put(learn(i.key, i.name, { aldi: e.v })); itemSheet(i.id); }, kfix: e => { readItem(); const i = get(open.id, 'kauf'); put({ ...i, st: e.v }); itemSheet(i.id); },
@@ -256,9 +283,9 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
   };
 
   document.addEventListener('input', ev => { if (ev.target.id === 'k-new') { typing = ev.target.value; suggest(); } if (ev.target.dataset?.p) ev.target.dataset.dirty = 1; });
-  document.addEventListener('change', ev => { if (ev.target.dataset?.z) { const m = get(meal, 'gericht'), n = +ev.target.dataset.z, a = W.parseAmount(ev.target.value); if (!m?.z[n]) return; if (!a.length && ev.target.value.trim()) toast('Diese Menge verstehe ich nicht. Zum Beispiel: 500 g, 2 oder 1 Dose.'); else saveMeal({ z: m.z.map((z, i) => (i === n ? { ...z, amts: a } : z)) }); soft(); } if (ev.target.id === 'k-mname') flush(); });
+  document.addEventListener('change', ev => { if (ev.target.id === 'k-mname') flush(); });
   document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } if (ev.target.id === 'kpform') { ev.preventDefault(); const n = $('#k-free').value.trim(); if (n) plan(n); } });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.target.id === 'k-mname' || ev.target.dataset?.z)) ev.target.blur(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'k-mname') ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'k-qty') actions.kqok(); });
   // Gedrückt halten blendet „Löschen“ ein, ein Tipp daneben blendet es wieder aus.
   const hold = () => { if (!press) return; clearTimeout(press.t); held = press.id; press = null; swallow = Infinity; draw(); };
   const letGo = () => { if (press) { clearTimeout(press.t); press = null; } if (swallow === Infinity) swallow = Date.now() + 400; };
