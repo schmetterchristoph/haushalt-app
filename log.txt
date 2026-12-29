@@ -1,0 +1,28 @@
+12-29 07:57:27.353  1268  1302 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:57:27.381  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:27.381  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:29.355  1268  1302 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+12-29 07:57:29.366  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:29.366  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:33.700  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:33.700  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:33.897  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:33.898  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:34.027  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:34.027  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.788  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:43.788  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:45.931  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:45.931  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.012  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.013  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.126  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.126  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.218  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.218  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.311  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:46.311  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:55.361  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:57:55.401  1268  1268 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+12-29 07:58:59.366  3141  3141 I chromium: [INFO:CONSOLE(1)] "Uncaught Error: kaputt", source: https://appassets.androidplatform.net/assets/www/app.js (1)
+12-29 07:59:07.370  3141  3141 E Haushalt: Oberfläche 3 startet nicht
