@@ -81,6 +81,8 @@ async function checkUpdate(loud) {
     if (upd) soft();
   } catch (e) { if (loud) toast('Update-Prüfung nicht möglich. Bist du online?'); }
 }
+// Passt die Android-Hülle, reicht die neue Oberfläche. Sonst kommt eine APK, und dabei fragt Play Protect nach.
+const webOnly = () => !!(N?.shell && upd?.web && upd.shell && upd.shell === N.shell());
 const version = () => (N ? { code: N.versionCode(), name: N.versionName() } : { code: 1, name: '1.0.1' });
 function greetUpdate() {
   const now = version(), before = +localStorage.getItem('version') || now.code;
@@ -97,7 +99,7 @@ window.onNative = (type, d) => {
   if (type === 'notify') soft();
   if (type === 'toast') toast(d);
 };
-const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
+const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : webOnly() ? 'Dauert nur ein paar Sekunden, die App bleibt offen.' : 'Eure Daten bleiben erhalten. Fragt Google Play Protect nach, tippe auf „App scannen“ und danach auf „Installieren“.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
 let area = 'start', tab = 'home', month = today().slice(0, 7), pickM = 0, heroV = 'mon', heroM = '';
@@ -445,7 +447,7 @@ const A = {
     } catch (e) { console.error(e); toast(e.teil ? 'Die Sicherung ist unvollständig. Einträge sind geladen, einige Bilder fehlen.' : 'Das ist keine Sicherung dieser App.'); }
     queueSync(); render();
   }),
-  chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
+  chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (webOnly()) N.updateWeb(upd.web, upd.sig); else if (N) N.update(upd.url); else window.open(upd.url); },
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
 bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, chooseFile, today, dShort, soft, deliver });

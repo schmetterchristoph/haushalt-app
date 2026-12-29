@@ -40,10 +40,58 @@ class Updater {
     private final Events events;
     private volatile boolean busy;
     private volatile int current;
+    private final WebUpdate webUpdate;
 
     Updater(Activity a, Events e) {
         activity = a;
         events = e;
+        webUpdate = new WebUpdate(a);
+    }
+
+    /** Nummer der nachgeladenen Oberfläche, 0 wenn die aus der APK gilt. */
+    int webNr() {
+        return webUpdate.active();
+    }
+
+    File webDir() {
+        return webUpdate.dir(webUpdate.active());
+    }
+
+    void dropWeb() {
+        webUpdate.drop();
+    }
+
+    String shell() {
+        return BuildConfig.HUELLE;
+    }
+
+    /** Lädt nur die Oberfläche neu. Danach startet die Ansicht neu, die App bleibt offen. */
+    void startWeb(String url, String signature) {
+        if (busy) return;
+        busy = true;
+        events.on("progress", 0, "");
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = open(url);
+                webUpdate.install(WebUpdate.read(c.getInputStream()), signature);
+                events.on("web", 100, "");
+            } catch (Exception e) {
+                Log.e("Haushalt", "Oberfläche laden", e);
+                events.on("error", 0, "Das Update konnte nicht geladen werden (" + e.getMessage() + "). Versuch es später noch einmal.");
+            } finally {
+                busy = false;
+            }
+        }).start();
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        URL u = new URL(url);
+        if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
+        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(30000);
+        if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+        return c;
     }
 
     void start(String url) {
@@ -74,14 +122,9 @@ class Updater {
     private void download(String url) {
         File f = apk(), part = new File(f.getPath() + ".part");
         try {
-            URL u = new URL(url);
-            if (!"https".equals(u.getProtocol()) || !"raw.githubusercontent.com".equals(u.getHost())) throw new IOException("Adresse");
             f.getParentFile().mkdirs();
             f.delete();
-            HttpURLConnection c = (HttpURLConnection) u.openConnection();
-            c.setConnectTimeout(20000);
-            c.setReadTimeout(30000);
-            if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+            HttpURLConnection c = open(url);
             long total = c.getContentLengthLong(), done = 0;
             int last = -1;
             try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(part)) {
@@ -188,7 +231,7 @@ class Updater {
         activity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean("fenster", true).apply();
         String detail = " (Meldung von Android: " + status + ", " + reason + "; " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ")";
         // Nach einem Dialog kann es ein gewolltes Abbrechen sein, dann nicht gleich das nächste Fenster öffnen.
-        if (asked) events.on("error", 0, "Das Update wurde abgebrochen. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
+        if (asked) events.on("error", 0, "Das Update wurde abgebrochen. Fragt Play Protect nach, wähle „App scannen“. Tippe noch einmal auf „Jetzt aktualisieren“, dann öffnet sich das Installationsfenster von Android." + detail);
         else window("Die direkte Installation hat nicht geklappt. Bestätige das Update bitte im Installationsfenster von Android." + detail);
     }
 }

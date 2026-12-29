@@ -14,6 +14,8 @@ Android-App mit zwei Bereichen: einer gemeinsamen ToDo-Liste und den gemeinsamen
 2. `SIGNATUR=<Ordner mit signatur.jks und signatur-passwort.txt> tools/publish.sh "Was ist neu"` signiert sie und legt sie mit `version.json` im Zweig `apk` ab.
 3. Die App liest `version.json`, zeigt das Update an und installiert es per Knopf.
 
+Hat sich nur `app/src/main/assets/www` geändert, lädt die App bloß die Oberfläche als signierte ZIP-Datei nach und bleibt offen. Ändert sich etwas anderes unter `app` oder am Gradle-Aufbau (Kennung aus `tools/huelle.sh`), kommt eine neue APK. Für die fragt Google Play Protect vor der Installation nach einem Scan. Die APK wird in beiden Fällen veröffentlicht.
+
 ### Play Store
 
 Es gibt zwei Fassungen: `github` mit eigenem Update-Knopf und `play` ohne, weil Google Play eigene Updates verbietet. Derselbe Build legt auch `play.aab` im Zweig `build` ab. `SIGNATUR=<Ordner mit upload.jks und upload-passwort.txt> tools/play.sh` signiert es mit dem Upload-Schlüssel. Hochgeladen wird die Datei von Hand in der Play Console.

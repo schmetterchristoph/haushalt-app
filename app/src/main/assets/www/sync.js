@@ -99,5 +99,5 @@ export async function latestRelease(repo) {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
-  return Number.isInteger(j.code) && /^[\w.-]+\.apk$/.test(j.file) ? { code: j.code, name: String(j.name), url: base + j.file, notes: String(j.notes || '') } : null;
+  return Number.isInteger(j.code) && /^[\w.-]+\.apk$/.test(j.file) ? { code: j.code, name: String(j.name), url: base + j.file, notes: String(j.notes || ''), shell: String(j.huelle || ''), sig: String(j.websig || ''), web: /^[\w.-]+\.zip$/.test(j.web) ? base + j.web : '' } : null;
 }
