@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as C from '../app/src/main/assets/www/core.js';
+import * as B from '../app/src/main/assets/www/bank.js'; import crypto from 'node:crypto';
 import { bookings, layouts, csv } from './fixtures.mjs';
 import * as pdfjs from '../tools/node_modules/pdfjs-dist/legacy/build/pdf.mjs';
 import { pdfWords } from '../app/src/main/assets/www/pdf.js';
@@ -159,4 +160,30 @@ test('Sicherung mit Bildern, alte Sicherung, abgeschnittene und fremde Datei', a
   assert.deepEqual(JSON.parse(neu).pics, { p1: 'QUJD', p2: 'REVG==' }); assert.deepEqual(await read(neu), { recs, pics: { p1: 'QUJD', p2: 'REVG==' } });
   assert.deepEqual(await read(JSON.stringify({ haushalt: 1, recs })), { recs, pics: {} }); assert.deepEqual(await read(JSON.stringify({ haushalt: 1, recs }).slice(0, -1) + ',"pics":{\n}}'), { recs, pics: {} });
   await assert.rejects(read(neu.slice(0, -12)), e => e.teil); await assert.rejects(read('{"x":1}'), e => !e.teil); await assert.rejects(read(''));
+});
+test('Bank: Umsätze lesen, Seiten holen, Token, Fehler', async () => {
+  const x = (o, a = '12.30') => ({ status: 'BOOK', transaction_amount: { currency: 'EUR', amount: a }, credit_debit_indicator: 'DBIT', booking_date: '2026-12-01', creditor: { name: 'REWE' }, remittance_information: ['Kauf', '1'], ...o });
+  const l = B.toTx([x({}), x({ status: 'PDNG' }), x({ credit_debit_indicator: 'CRDT', debtor: { name: 'Arbeitgeber' } }, '2000.10'), x({ creditor: null, creditor_account: { iban: 'DE1' } }), x({ transaction_amount: { currency: 'USD', amount: '1' } })], ['DE1']);
+  assert.deepEqual(l.map(t => [t.date, t.amount, t.name, t.purpose, t.own]), [['2026-12-01', -1230, 'REWE', 'Kauf 1', false], ['2026-12-01', 200010, 'Arbeitgeber', 'Kauf 1', false], ['2026-12-01', -1230, 'Kauf 1', 'Kauf 1', true]]);
+  assert.equal(C.newTransactions(l, [], 'b').list[2].cat, 'umbuchung');
+  // leere Seite mit Fortsetzung, danach nur die letzten Tage
+  const seen = [], call = async (m, p) => { seen.push(p.split('?')[1]); return seen.length === 1 ? { transactions: [], continuation_key: 'a b' } : { transactions: [x({})], continuation_key: null }; };
+  assert.equal((await B.fetchTx(call, 'u', null, '2026-12-29')).length, 1); await B.fetchTx(call, 'u', '2026-12-20', '2026-12-29');
+  assert.deepEqual(seen, ['strategy=longest&date_from=2025-12-29', 'strategy=longest&date_from=2025-12-29&continuation_key=a%20b', 'date_from=2026-12-10']);
+  // ein Jahr abgelehnt: kürzer versuchen; Netzfehler nicht
+  let n = 0; await B.fetchTx(async () => { if (!n++) throw new B.BankError('WRONG_TRANSACTIONS_PERIOD', ''); return { transactions: [] }; }, 'u', null, '2026-12-29'); assert.equal(n, 2);
+  await assert.rejects(B.fetchTx(async () => { throw new B.BankError('netz', ''); }, 'u', null, '2026-12-29'), e => e.code === 'netz');
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 }), key = await B.readPem(privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  const [h, p, s] = (await B.makeToken('app-1', key, 1e12)).split('.'); assert.ok(crypto.verify('sha256', Buffer.from(h + '.' + p), publicKey, Buffer.from(s, 'base64url')));
+  assert.deepEqual(JSON.parse(Buffer.from(h, 'base64url')), { typ: 'JWT', alg: 'RS256', kid: 'app-1' }); assert.equal(JSON.parse(Buffer.from(p, 'base64url')).aud, 'api.enablebanking.com');
+  await assert.rejects(B.readPem('x'), e => e.code === 'schluessel'); assert.equal(B.appId('AAAAAAAA-bbbb-cccc-dddd-eeeeeeeeeeee (1).pem'), 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee');
+  const err = (status, o) => B.client(async () => ({ status, text: JSON.stringify(o) }), 'a', key)('GET', '/x').catch(e => e.code);
+  assert.deepEqual([await err(401, { error: 'EXPIRED_SESSION' }), await err(403, { code: 403 }), await err(429, {}), await err(0, {})], ['abgelaufen', 'zugang', 'HTTP429', 'netz']);
+});
+test('Bank: wiederholter Abruf zählt nichts doppelt und holt Gelöschtes nicht zurück', () => {
+  const b = (date, name, amount) => ({ date, name, amount, purpose: 'Karte' }), N = C.newTransactions, brot = b('2026-12-01', 'Bäcker Muster', -250);
+  const one = N([brot], [], 'ib1', { same: true }).list;
+  assert.deepEqual([N([brot], one, 'ib1', { same: true }).dup, N([brot, brot], one, 'ib1', { same: true }).list.length], [1, 1]);
+  const gone = new Set([one[0].id]);
+  assert.deepEqual([N([brot], [], 'ib1', { same: true, gone }).list.length, N([brot, brot], [], 'ib1', { same: true, gone }).list.length, N([brot], [], 'ib1', { same: true }).list.length], [0, 1, 1]);
 });

@@ -22,6 +22,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Rückkehr von der Bankfreigabe im Browser -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="haushalt" android:host="bank" />
+            </intent-filter>
             <!-- Kontoauszug direkt aus der Banking-App teilen -->
             <intent-filter android:label="Haushalt">
                 <action android:name="android.intent.action.SEND" />

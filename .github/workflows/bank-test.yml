@@ -1,0 +1,38 @@
+name: Bankanbindung im Emulator
+on:
+  push:
+    branches: [bank-test]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 35] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ./gradlew --no-daemon assembleGithubDebug
+          mkdir -p out && cp app/build/outputs/apk/github/debug/*.apk out/app.apk
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out out/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.pem
+          git fetch -q --depth 1 origin seite && git show FETCH_HEAD:bank.html > out/bank.html
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash tools/bank-test.sh out
+      - name: Bilder ablegen
+        if: always()
+        run: |
+          cd out && rm -f *.apk *.pem && git init -q -b "bank-bilder-${{ matrix.api }}" && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Bilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "bank-bilder-${{ matrix.api }}"

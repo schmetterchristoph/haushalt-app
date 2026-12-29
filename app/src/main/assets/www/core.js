@@ -366,12 +366,14 @@ function overlaps(old, items) {
 }
 
 // Liefert neue Datensätze (list) und solche, die es vielleicht schon gibt (unsure). Sicher Vorhandenes zählt nur in dup.
-export function newTransactions(parsed, existing, importId) {
+// same: importId ist ein Bankkonto, das immer wieder abgerufen wird. gone: ids gelöschter Buchungen, die dabei nicht zurückkommen sollen.
+export function newTransactions(parsed, existing, importId, { same, gone } = {}) {
   const items = parsed.map(t => ({ ...t, key: merchantKey(t.name, t.purpose), tk: tokens(t) })), byImp = new Map(), pool = new Map();
   for (const e of existing) byImp.has(e.imp) ? byImp.get(e.imp).push(e) : byImp.set(e.imp, [e]);
   const fit = items.length ? [...byImp].map(([imp, l]) => [imp, overlaps(l, items)]) : [];
   // Eine einzelne gemeinsame Buchung reicht, wenn ein anderer Auszug die Überschneidung schon belegt.
   const least = fit.some(f => f[1] === 2) ? 1 : 2, sure = new Set(fit.filter(f => f[1] >= least).map(f => f[0]));
+  if (same) sure.add(importId);
   for (const e of existing) { const k = e.date + '|' + e.amount; pool.has(k) ? pool.get(k).push(e) : pool.set(k, [e]); }
   for (const l of pool.values()) l.sort((a, b) => sure.has(b.imp) - sure.has(a.imp));
   const list = [], unsure = [], ids = new Set(existing.map(e => e.id)); let dup = 0;
@@ -382,9 +384,10 @@ export function newTransactions(parsed, existing, importId) {
     const base = [t.date, t.amount, t.key].join('|'); let n = 1, id;
     do id = 't' + hash(base + '|' + n++); while (ids.has(id));
     ids.add(id);
+    if (gone?.has(id)) { dup++; continue; }
     (twin ? unsure : list).push({
       id, k: 'tx', date: t.date, amount: t.amount, key: t.key, imp: importId,
-      name: niceName(t.name, t.purpose), purpose: String(t.purpose || '').slice(0, 160), cat: categorize(t.name, t.purpose, t.amount),
+      name: niceName(t.name, t.purpose), purpose: String(t.purpose || '').slice(0, 160), cat: t.own ? 'umbuchung' : categorize(t.name, t.purpose, t.amount),
     });
   }
   return { list, dup, unsure };

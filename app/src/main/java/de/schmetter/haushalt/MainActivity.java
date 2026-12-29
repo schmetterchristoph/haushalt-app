@@ -51,6 +51,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -66,7 +68,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest cameraRequest;
-    private String exportText, exportPics, photoFor, openTodo;
+    private String exportText, exportPics, photoFor, openTodo, bankReturn;
     private File pics, shots, taken;
     private Updater updater;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
@@ -153,6 +155,7 @@ public class MainActivity extends Activity {
         });
         if (state == null) {
             readShared(getIntent());
+            readBank(getIntent());
             openTodo = getIntent().getStringExtra(Reminders.TODO);
         }
         web.loadUrl("https://" + HOST + "/assets/www/index.html");
@@ -168,6 +171,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         readShared(i);
+        readBank(i);
         String t = i.getStringExtra(Reminders.TODO);
         if (t != null) {
             openTodo = t;
@@ -366,6 +370,42 @@ public class MainActivity extends Activity {
         } catch (Exception | OutOfMemoryError e) {
             Log.e("Haushalt", "Bild nicht lesbar", e);
             return null;
+        }
+    }
+
+    /** Rückkehr von der Bankfreigabe im Browser: haushalt://bank?code=…&state=… Ob sie erwartet wird, prüft die Oberfläche. */
+    private void readBank(Intent i) {
+        Uri u = i == null || !Intent.ACTION_VIEW.equals(i.getAction()) ? null : i.getData();
+        if (u == null || !"haushalt".equals(u.getScheme()) || !"bank".equals(u.getHost())) return;
+        synchronized (this) {
+            bankReturn = u.getEncodedQuery();
+        }
+        js("bank", null);
+    }
+
+    /** Anfrage an Enable Banking. Aus der WebView geht das nicht, weil der Dienst dort keine Antworten freigibt. */
+    private static JSONObject bankCall(String method, String path, String token, String body) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL("https://api.enablebanking.com" + path).openConnection();
+        try {
+            c.setRequestMethod(method);
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(20_000);
+            c.setReadTimeout(90_000);
+            c.setRequestProperty("Authorization", "Bearer " + token);
+            c.setRequestProperty("Accept", "application/json");
+            if (!body.isEmpty()) {
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setDoOutput(true);
+                try (OutputStream o = c.getOutputStream()) {
+                    o.write(body.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            int status = c.getResponseCode();
+            try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
+                return new JSONObject().put("status", status).put("text", in == null ? "" : new String(readAll(in, 30_000_000), StandardCharsets.UTF_8));
+            }
+        } finally {
+            c.disconnect();
         }
     }
 
@@ -581,6 +621,32 @@ public class MainActivity extends Activity {
             synchronized (shared) {
                 return shared.poll();
             }
+        }
+
+        @JavascriptInterface
+        public String takeBank() {
+            synchronized (MainActivity.this) {
+                String q = bankReturn;
+                bankReturn = null;
+                return q;
+            }
+        }
+
+        @JavascriptInterface
+        public void bankHttp(int id, String method, String path, String token, String body) {
+            new Thread(() -> {
+                JSONObject r = new JSONObject();
+                try {
+                    if (!path.startsWith("/")) throw new IOException("Pfad");
+                    r = bankCall(method, path, token, body);
+                } catch (Exception e) {
+                    Log.e("Haushalt", "Bankabruf: " + e.getClass().getSimpleName()); // nie Adresse oder Inhalt
+                }
+                try {
+                    js("http", r.put("id", id));
+                } catch (Exception ignored) {
+                }
+            }).start();
         }
 
         @JavascriptInterface

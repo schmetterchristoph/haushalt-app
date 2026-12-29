@@ -1,6 +1,7 @@
 import * as C from './core.js';
 import * as Y from './sync.js';
 import { createTodo, picStore, cardVars, icon } from './todo.js';
+import { createBank } from './bank.js';
 import qrcode from './lib/qrcode.js';
 
 const APP_REPO = 'schmetterchristoph/haushalt-app', DATA_REPO = 'schmetterchristoph/haushalt-daten';
@@ -31,7 +32,7 @@ const by = k => live.filter(r => r.k === k);
 const opts = () => ({ cash: S.cfg.cash !== false });
 
 const pics = picStore(N);
-let todo;
+let todo, bank;
 
 // ---------- Abgleich ----------
 let syncing = null, again = false, syncT, syncErr = null, lastSync = 0;
@@ -48,7 +49,7 @@ async function doSync() {
   await syncing; syncing = null; drawTop();
   if (again) { again = false; queueSync(); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); if (area === 'todo') soft(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); bank.run(); if (area === 'todo') soft(); } });
 setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 
 // Fehlende Bilder holen, neue hochladen. Klappt etwas nicht, geht es beim nächsten Abgleich weiter.
@@ -89,6 +90,8 @@ function greetUpdate() {
 window.onNative = (type, d) => {
   if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((area === 'start' || (area === 'haus' && (tab === 'home' || tab === 'more'))) && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
+  if (type === 'http') bank.http(d);
+  if (type === 'bank') bank.back();
   if (type === 'photo') todo.takePhotos();
   if (type === 'open') todo.openFromPhone();
   if (type === 'notify') soft();
@@ -166,18 +169,18 @@ ${x.anyIn ? `<div class="rest"><span>${rest >= 0 ? 'Bleibt übrig' : 'Fehlt'}</s
 
 const VIEW = {
   home() {
-    if (!live.some(r => ['fix', 'exp', 'tx'].includes(r.k))) return updateBox() + `<section class="card empty"><h2>Was kostet euer Haushalt?</h2><p class="soft">Lies einen Kontoauszug ein. Die App sucht heraus, was monatlich und was jährlich abgeht.</p><button class="btn" data-a="import">Kontoauszug einlesen</button><button class="btn alt" data-a="add">Von Hand eintragen</button>${S.cfg.sync ? '' : '<button class="btn alt" data-a="join">Mit anderem Handy verbinden</button>'}</section>`;
+    if (!live.some(r => ['fix', 'exp', 'tx'].includes(r.k))) return updateBox() + bankBox() + `<section class="card empty"><h2>Was kostet euer Haushalt?</h2><p class="soft">Lies einen Kontoauszug ein. Die App sucht heraus, was monatlich und was jährlich abgeht.</p><button class="btn" data-a="import">Kontoauszug einlesen</button><button class="btn alt" data-a="add">Von Hand eintragen</button>${S.cfg.sync ? '' : '<button class="btn alt" data-a="join">Mit anderem Handy verbinden</button>'}</section>`;
     const off = offCats(), t = C.totals(live, today(), { ...opts(), off }), skipped = t.cats.filter(c => off.has(c.cat)).length, fc = C.forecast(live, today()), max = Math.max(...fc.map(f => f.base + f.extra), 1);
     const f = fc[pickM];
     const soon = by('fix').filter(x => x.dir === 'out' && x.interval !== 'w' && x.interval !== 1 && x.last).map(x => ({ x, d: C.nextDue(x, today()) })).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 4);
-    return updateBox() + `${hero(t, off, skipped)}
+    return updateBox() + bankBox() + `${hero(t, off, skipped)}
 ${t.cats.length ? catCard(t.cats, off) : ''}
 ${t.fixY ? `<section class="card"><h2>Fixkosten der nächsten 12 Monate</h2><div class="legend"><span><i></i>Laufend</span><span><i class="e"></i>Quartal, Halbjahr, Jahr</span></div>
 <div class="chart">${fc.map((x, i) => `<button data-a="pickm" data-v="${i}" class="${i === pickM ? 'on' : ''}" aria-label="${mLong(x.month)}: ${eur0(x.base + x.extra)}">${x.extra ? `<i class="e" style="height:${x.extra / max * 92}%"></i>` : ''}<i style="height:${x.base / max * 92}%"></i></button>`).join('')}</div>
 <div class="months">${fc.map(x => `<span>${dFmt(x.month + '-01', { month: 'narrow' })}</span>`).join('')}</div>
 <div class="tip"><div class="head"><b>${mLong(f.month)}</b><b>${eur(f.base + f.extra)}</b></div>${f.items.length ? f.items.map(i => `<div class="head soft"><span>${esc(i.name)}</span><span>${eur(i.amount)}</span></div>`).join('') : '<span class="soft">Nur laufende Kosten</span>'}</div></section>` : ''}
 ${soon.length ? `<section class="card"><h2>Nächste größere Zahlungen</h2>${soon.map(({ x, d }) => row(x, dShort(d) + ', ' + C.INTERVALS[x.interval].toLowerCase(), eur(x.amount))).join('')}</section>` : ''}
-<button class="btn alt" style="background:var(--card)" data-a="import">Kontoauszug einlesen</button>
+${bank.has() ? '<button class="btn alt" style="background:var(--card)" data-a="bankrun">Umsätze jetzt holen</button>' : ''}<button class="btn alt" style="background:var(--card)" data-a="import">Kontoauszug einlesen</button>
 <p class="soft s" style="padding:12px 4px 0">Alltag ist der Durchschnitt eurer einzelnen Ausgaben aus abgeschlossenen Monaten. Posten ab 500 € werden auf 12 Monate verteilt.</p>`;
   },
   fix() {
@@ -210,6 +213,7 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
       : '<p class="soft">Ein Handy richtet die Verbindung ein, das andere scannt den Code.</p><button class="btn" data-a="setup">Auf diesem Handy einrichten</button><button class="btn alt" data-a="join">Code vom anderen Handy scannen</button>';
     const learned = [...by('rule'), ...by('rulein')].sort((a, b) => (a.name || a.key).localeCompare(b.name || b.key, 'de'));
     return updateBox() + `<section class="card"><h2>Gemeinsame Daten</h2>${sy}</section>
+${bank.section(imps.some(i => i.id.startsWith('ib')))}
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 ${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
@@ -300,6 +304,28 @@ async function readFiles(files) {
   R = { imp, news: news.map(t => ({ ...t, imp })), unsure: unsure.map(t => ({ ...t, imp })), dup, errs, notes, sure, name: files.length > 1 ? `${files.length} Dateien` : files[0].name, changed: m.changed, same: m.same, sug: m.neu.map(f => ({ ...f, on: !f.off })) };
   drawReview();
 }
+// Umsätze direkt von der Bank. Alltägliches übernimmt die App still, bei Neuem oder Unklarem fragt sie vorher.
+// Was noch zu prüfen ist, bleibt auch nach einem Neustart liegen.
+const waiting = () => S.cfg.bank?.wait;
+const bankBox = () => bank.box() + (waiting() ? `<section class="card"><h2>Neue Umsätze von der Bank</h2><p class="soft">Schau kurz drüber, bevor sie zählen.</p><button class="btn" data-a="banklook">Ansehen</button></section>` : '');
+function bankReview(got) {
+  const rules = [...by('rule'), ...by('rulein')], own = l => l.map(t => (t.cat === 'umbuchung' ? t : C.applyRules(t, rules))), gone = new Set(Object.values(S.recs).filter(r => r.d && r.k === 'tx').map(r => r.id));
+  const news = [], unsure = [], imps = []; let dup = 0;
+  for (const g of got) {
+    const r = C.newTransactions(g.tx, [...by('tx'), ...news, ...unsure], g.id, { same: true, gone: g.first ? null : gone }); dup += r.dup;
+    news.push(...own(r.list)); unsure.push(...own(r.unsure)); imps.push({ id: g.id, name: g.label });
+  }
+  const m = C.matchSuggestions(C.detect([...by('tx'), ...news]), by('fix'), by('ign'));
+  return { news, unsure, dup, imps, got, errs: [], notes: [], sure: false, changed: m.changed, same: m.same, sug: m.neu.map(f => ({ ...f, on: !f.off })) };
+}
+function deliver(got, loud, err) {
+  if (!got.length) { if (loud && err) toast(err); return; }
+  const r = bankReview(got), n = r.news.length + r.unsure.length;
+  const ask = n && (got.some(g => g.first) || r.unsure.length || r.sug.some(s => s.on) || r.changed.some(c => !c.quiet));
+  if (!ask && !R) { R = r; save(); if (loud || (n && !err)) toast(err || (n ? `${n === 1 ? '1 neue Buchung' : n + ' neue Buchungen'} von der Bank.` : 'Keine neuen Umsätze.')); return; }
+  S.cfg.bank.wait = got; persist(); if (err) r.notes.push(err);
+  if (loud && !busy()) { R = r; drawReview(); } else soft();
+}
 function drawReview() {
   const ds = [...R.news, ...R.unsure].map(t => t.date).sort();
   const line = (s, i) => `<div class="pick ${s.on ? '' : 'off'}"><input type="checkbox" data-c="sug" data-v="${i}" ${s.on ? 'checked' : ''} aria-label="${esc(s.name)} übernehmen"><div class="m"><b>${esc(s.name)}</b><span class="${s.sure ? '' : 'chk'}">${s.sure ? `${s.n} Mal ${s.dir === 'in' ? 'eingegangen' : 'abgebucht'}` : 'Bitte prüfen'}</span></div><div class="a">${eur(s.amount)}<br><select data-c="sugiv" data-v="${i}" aria-label="Wie oft">${['w', 1, 2, 3, 6, 12].map(v => `<option value="${v}" ${v === s.interval ? 'selected' : ''}>${C.INTERVALS[v]}</option>`).join('')}</select></div></div>`;
@@ -313,17 +339,21 @@ ${ch.length ? `<section class="card"><h2>Betrag hat sich geändert</h2>${ch.map(
 ${!R.sug.length && !ch.length ? '<section class="card"><p style="margin:0">Keine neuen regelmäßigen Kosten. Ein Auszug über mehrere Monate hilft beim Erkennen.</p></section>' : ''}
 <p class="soft s" style="padding:0 4px">Alles andere, zum Beispiel Einkäufe, steht danach unter Buchungen.</p></div><div class="foot"><button class="btn" data-a="accept">Übernehmen</button></div>`, { full: true });
 }
-function accept() {
+function save() {
   const extra = R.unsure.filter(t => t.on).map(({ on, ...t }) => t), n = R.news.length + extra.length;
-  const add = [...R.news, ...extra, ...(n ? [{ id: R.imp, k: 'imp', name: R.name, date: today(), n }] : [])], ign = by('ign'), gone = [];
+  const add = [...R.news, ...extra, ...(!n ? [] : R.imps ? R.imps.map(i => ({ ...i, k: 'imp', date: today(), n: [...by('tx'), ...R.news, ...extra].filter(t => t.imp === i.id).length })).filter(i => i.n) : [{ id: R.imp, k: 'imp', name: R.name, date: today(), n }])], ign = by('ign'), gone = [];
   for (const s of R.sug) {
     const gid = 'g' + C.hash(s.key + s.dir);
     if (s.on) { add.push({ id: 'f' + C.hash([s.key, s.dir, s.interval, s.amount].join('|')), k: 'fix', key: s.key, dir: s.dir, name: s.name, cat: s.cat, amount: s.amount, interval: s.interval, last: s.last }); if (ign.some(g => g.id === gid)) gone.push(gid); }
     else add.push({ id: gid, k: 'ign', key: s.key, dir: s.dir });
   }
   for (const { fix, f } of R.changed) add.push({ ...fix, key: f.key, amount: f.amount, last: f.last });
+  if (R.got) { bank.done(R.got); delete S.cfg.bank?.wait; }
   put(...add); if (gone.length) del(...gone);
-  R = null; tab = 'home'; area = 'haus'; closeSheet(); $('#view').scrollTop = 0; toast('Übernommen.');
+  R = null;
+}
+function accept() {
+  save(); tab = 'home'; area = 'haus'; closeSheet(); $('#view').scrollTop = 0; toast('Übernommen.');
 }
 async function takeShared() {
   let j; while (N && (j = N.takeShared())) { const d = JSON.parse(j); await readFiles([new File([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], d.name)]); }
@@ -391,7 +421,8 @@ const A = {
       + (fx.length ? `<section class="inc"><h3>Regelmäßig</h3>${fx.map(f => row(f, C.INTERVALS[f.interval] + (f.last ? ', nächste am ' + dFmt(C.nextDue(f, today()), { day: '2-digit', month: '2-digit' }) : ', ohne Datum'), eur(f.amount))).join('')}</section>` : ''));
   },
   import: () => chooseFile('*/*', readFiles, true), accept,
-  undo: e => { const i = S.recs[e.id]; confirmSheet('Kontoauszug entfernen?', `Die Buchungen aus „${i.name}“ verschwinden auf beiden Handys. Übernommene Fixkosten bleiben.`, 'Entfernen', () => { del(i.id, ...by('tx').filter(t => t.imp === i.id).map(t => t.id)); closeSheet(); }); },
+  undo: e => { const i = S.recs[e.id]; confirmSheet('Kontoauszug entfernen?', `Die Buchungen aus „${i.name}“ verschwinden auf beiden Handys. Übernommene Fixkosten bleiben.`, 'Entfernen', () => { del(i.id, ...by('tx').filter(t => t.imp === i.id).map(t => t.id)); if (i.id.startsWith('ib')) bank.drop(i.id); closeSheet(); }); },
+  banklook: () => { if (waiting()) { R = bankReview(waiting()); drawReview(); } },
   forget: e => { const l = S.recs[e.id]; confirmSheet('Zuordnung vergessen?', 'Die App ordnet die Buchungen dieses Händlers dann wieder selbst zu.', 'Vergessen', () => { const ups = C.forget(live, l); del(l.id); if (ups.length) put(...ups); closeSheet(); }); },
   setup, join, code: showCode, open: e => (N ? N.openUrl(e.v) : window.open(e.v)),
   dosetup: async (e, b) => { const token = $('#tok').value.trim(); if (!/^(github_pat_|ghp_)\w+$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus.'); if (await connect({ repo: DATA_REPO, token, key: Y.newKey() }, b)) { closeSheet(); showCode(); } },
@@ -417,7 +448,8 @@ const A = {
   chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
-Object.assign(A, todo.actions);
+bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, chooseFile, today, dShort, soft, deliver });
+Object.assign(A, todo.actions, bank.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();
   const b = ev.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]({ v: b.dataset.v, id: b.dataset.id }, b);
@@ -437,4 +469,4 @@ document.addEventListener('change', ev => {
   if (t.id === 'e-name' && !E.catSet && E.dir === 'out' && t.value) { const g = C.categorize(t.value, '', -1); if (g !== 'sonstiges') { E.cat = g; $('#e-cat').value = g; } }
 });
 
-render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); todo.remindersToPhone(); todo.openFromPhone(); greetUpdate();
+render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); todo.remindersToPhone(); todo.openFromPhone(); greetUpdate(); bank.back(); bank.run();
