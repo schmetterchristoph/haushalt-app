@@ -1,0 +1,20 @@
+name: Einkaufszettel bauen und prüfen
+on:
+  push:
+    branches: [einkauf]
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew --no-daemon lintGithubRelease assembleGithubRelease
+  aldi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Antwortet die Preisabfrage auch ohne Browser?
+        run: |
+          curl -sS -m 20 -A 'Dalvik/2.1.0' -H 'Accept: application/json' -w '\nHTTP %{http_code}\n' 'https://asl.api.aldi-sued.de/commerce/v3/product-search?currency=EUR&serviceType=walk-in&q=butter&limit=12&offset=0&sort=relevance&servicePoint=B384' | cut -c1-1500
