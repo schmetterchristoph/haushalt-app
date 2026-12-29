@@ -1,0 +1,13 @@
+blind getippt: s-new|Unterpunkt hinzuf[^"]*
+    RTC_WAKEUP #45: Alarm{a0ed1e6 type 0 origWhen 1798621200000 whenElapsed 100208300 de.schmetter.haushalt}
+      type=RTC_WAKEUP origWhen=2026-12-30 09:00:00.000 window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x20
+    RTC_WAKEUP #46: Alarm{2f1777d type 0 origWhen 1798621200000 whenElapsed 100208301 de.schmetter.haushalt}
+Bilder: 1
+Prozess: []
+Uhr: Wed Dec 30 09:05:15 UTC 2026
+                android.text=String (Heute fällig)
+                android.title=String (Regal)
+Antippen öffnet die App, siehe Bild 7
+Datei: /sdcard/Download/haushalt-2026-12-30.json
+Sicherung: 4 Einträge, ['ffd8ff']
+Bilder nach Laden: 1
