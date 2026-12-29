@@ -1,0 +1,8 @@
+12-29 05:12:11.368   487   520 I ActivityManager: Start proc 3980:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 05:12:14.431   487   520 I ActivityManager: Start proc 4100:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 05:15:30.466   487  1505 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: from pid 8327
+12-29 05:15:30.470   487  1505 I ActivityManager: Killing 3980:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to from pid 8327
+12-29 05:15:30.488   487  1977 I WindowManager: WIN DEATH: Window{ae2c876 u0 de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 05:15:30.688   487  1195 V ActivityManager: Got obituary of 3980:de.schmetter.haushalt
+12-29 05:15:30.779   487   520 I ActivityManager: Start proc 8341:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 05:15:31.603   487   520 I ActivityManager: Start proc 8371:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
