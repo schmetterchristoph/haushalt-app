@@ -1,0 +1,9 @@
+nicht gefunden: ToDo
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+nicht gefunden: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+Bilder nach Kamera: 1
+nicht gefunden: (?i)(photo taken[^"]*|[^"]*icon_thumbnail|a.png)
+nicht gefunden: (?i)(add|done|select|open|hinzufügen)[^"]*
+Bilder nach Galerie: 1
+Aufgabe erhalten
