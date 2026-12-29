@@ -6,7 +6,7 @@ shot() { adb exec-out screencap -p > "$O/$1.png"; }
 ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 tap() { # Text eines Bedienelements antippen, $2 = Versuche
   for _ in $(seq "${2:-6}"); do
-    b=$(ui | grep -oP "(text|content-desc)=\"($1)\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,\d+\]\"" | head -1 | grep -oP '\[\d+,\d+\]\[\d+,\d+\]' | tail -1 | tr '][,' '   ')
+    b=$(ui | sed 's/<node/\n<node/g' | grep -v 'class="android.webkit.WebView"' | grep -oP "(text|content-desc)=\"($1)\"[^>]*bounds=\"\[\d+,\d+\]\[\d+,\d+\]\"" | head -1 | grep -oP '\[\d+,\d+\]\[\d+,\d+\]' | tail -1 | tr '][,' '   ')
     [ -n "$b" ] && { set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; return 0; }
     sleep 2
   done
@@ -17,7 +17,9 @@ adb shell settings put global hide_error_dialogs 1
 adb shell input keyevent 82; sleep 25
 adb logcat -c
 adb install -i com.android.chrome "$O/$A.apk"
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 20
+adb shell am start -W -n $P/.MainActivity >/dev/null
+# Der Emulator erneuert nach dem ersten Start die Play-Dienste und beendet dabei Apps mit WebView. Abwarten, dann neu öffnen.
+sleep 60; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
 tap "Haushalt"; tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 1-alt
 say "vorher $(version)"
 if [ "$A" = web ] || [ "$A" = falsch ] || [ "$A" = kaputt ]; then # nur die Oberfläche, ohne neue APK
