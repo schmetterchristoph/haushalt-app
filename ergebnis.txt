@@ -1,0 +1,10 @@
+nicht gefunden: Haushalt
+nicht gefunden: Von Hand eintragen
+nicht gefunden: Speichern
+vorher versionName=1.0.1
+nicht gefunden: Jetzt aktualisieren
+App blieb offen
+nicht gefunden: Haushalt
+EINTRAG FEHLT
+nicht gefunden: Mehr
+Oberfläche: , erwartet 1.0.1
