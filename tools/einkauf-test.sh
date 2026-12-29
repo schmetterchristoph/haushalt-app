@@ -11,6 +11,13 @@ tap "Einkaufszettel"; shot 2-leer
 tap "Was braucht ihr\?|android.widget.EditText"; adb shell input text "Butter"; sleep 5; shot 3-tippen; adb shell input keyevent 66; sleep 2
 adb shell input text "2%sMilch"; sleep 1; adb shell input keyevent 66; sleep 6; shot 4-liste
 adb shell input keyevent 4; sleep 2; shot 5-liste; tap "Butter(?! abhaken)[^\"]*"; sleep 3; shot 6-artikel
+tap "Fertig"; sleep 1
+adb shell input keyevent 4; sleep 1; ui | grep -q "Was braucht ihr" || tap "Einkaufszettel"
+tap "Was braucht ihr\?|android.widget.EditText"; adb shell input text "Mehl%s1050"; sleep 5; shot 6a-mehl; adb shell input keyevent 66; sleep 2; adb shell input keyevent 4; sleep 2; shot 6b-liste
+b=$(ui | grep -oP '(text|content-desc)="Mehl 1050(?! abhaken)[^"]*"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b
+adb shell input swipe $((($1 + $3) / 2)) $((($2 + $4) / 2)) $((($1 + $3) / 2)) $((($2 + $4) / 2)) 1200; sleep 2; shot 6c-halten; tap "Mehl 1050 löschen"; sleep 2; shot 6d-geloescht
+echo "Mehl nach dem Löschen: $(ui | grep -c 'Mehl 1050')" | tee "$O/halten.txt"
+tap "Woche"; sleep 1; shot 6e-woche
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 7-neustart; tap "Einkaufszettel"; sleep 3; shot 8-wieder
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oP 'text="[^"]*(Butter|€|ALDI)[^"]*"' | tee "$O/ergebnis.txt"
 adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|CONSOLE' | tail -80 > "$O/log.txt"
