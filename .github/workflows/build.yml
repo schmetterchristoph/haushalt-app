@@ -2,7 +2,7 @@ name: App bauen
 on:
   push:
     branches: [main, playstore]
-    paths-ignore: ['**.md', '.github/workflows/emulator.yml', '.github/workflows/update-test.yml', 'tools/emulator.sh', 'tools/update-test.sh', 'tools/publish.sh']
+    paths-ignore: ['**.md', '.github/workflows/emulator.yml', '.github/workflows/update-test.yml', 'tools/emulator.sh', 'tools/update-test.sh', 'tools/publish.sh', 'firebase/**', '.github/workflows/konto-test.yml', 'tools/konto-test.sh']
   workflow_dispatch:
 permissions:
   contents: write
