@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Zurück zur App Haushalt</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;margin:0;padding:15vh 24px;text-align:center;background:#eef3f0;color:#16211c}a{display:block;max-width:340px;margin:28px auto 0;padding:16px;border-radius:16px;background:#008563;color:#fff;font-weight:700;text-decoration:none}@media(prefers-color-scheme:dark){body{background:#101714;color:#e8efeb}}</style></head>
+<body><h1>Zurück zur App</h1><p id="t">Tippe auf den Knopf, um die Bank fertig zu verbinden.</p><a id="b" href="#">Haushalt öffnen</a>
+<script>
+// Reicht nur die Antwort der Bankfreigabe an die App weiter. Hier wird nichts gespeichert oder verschickt.
+var q = location.search.slice(1), b = document.getElementById('b');
+if (/(^|&)state=/.test(q)) {
+  b.href = 'intent://bank?' + q.replace(/[#;]/g, '') + '#Intent;scheme=haushalt;package=de.schmetter.haushalt;end';
+  history.replaceState(null, '', location.pathname);
+  location.href = b.href;
+} else { b.remove(); document.getElementById('t').textContent = 'Diese Seite gehört zur App „Haushalt“ und führt nach der Bankfreigabe dorthin zurück.'; }
+</script></body></html>
