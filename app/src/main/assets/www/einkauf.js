@@ -1,16 +1,16 @@
 // Einkaufszettel: gemeinsame Liste, Standardgerichte, Vorschläge aus euren Einkäufen und Preise je Markt.
-// Datensätze im gemeinsamen Bestand: kauf (Zettel), ware (Gelerntes je Artikel), preis (eigene Preise je Markt), gericht, weg (Reihenfolge im Markt).
+// Datensätze im gemeinsamen Bestand: kauf (Zettel), ware (Gelerntes je Artikel), preis (eigene Preise je Markt), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
 import * as W from './waren.js';
 import { icon } from './todo.js';
 
 const REPORTED = 'https://raw.githubusercontent.com/schmetterchristoph/haushalt-app/preise/preise.json';
 const ALDI = q => 'https://asl.api.aldi-sued.de/commerce/v3/product-search?' + new URLSearchParams({ currency: 'EUR', serviceType: 'walk-in', q, limit: 30, offset: 0, sort: 'relevance', servicePoint: 'B384' });
-const LEAFLET = { aldi: 'https://www.aldi-sued.de/de/angebote', edeka: 'https://www.edeka.de/', netto: 'https://www.netto-online.de/', rewe: 'https://www.rewe.de/angebote/', rossmann: 'https://www.rossmann.de/de/angebote' };
+const LEAFLET = { aldi: 'https://www.aldi-sued.de/de/angebote', edeka: 'https://www.edeka.de/', netto: 'https://www.netto-online.de/', rewe: 'https://www.rewe.de/angebote/', rossmann: 'https://www.rossmann.de/de/angebote', lidl: 'https://www.lidl.de/' };
 const SRC = { own: 'euer Preis', web: 'ALDI im Netz', rep: 'gemeldet' };
 
 export function createShop(x) {
   const { $, esc, S, N, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, soft, eur, dShort, uid } = x;
-  const store0 = localStorage.getItem('markt'); let store = W.STORES[store0] ? store0 : '', tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, sugT;
+  const store0 = localStorage.getItem('markt'); let store = W.STORES[store0] ? store0 : '', tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, sugT, week = 0, planDay = '';
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const store_ = s => W.STORES[s][0], items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
   const names = () => new Map([...by('kauf'), ...by('ware')].map(r => [r.key, r.name]));
@@ -35,7 +35,7 @@ export function createShop(x) {
   async function lookup(key, name) {
     if (web[key]?.t === today()) return web[key].l;
     const l = await askAldi(name); if (!l) return web[key]?.l || null;
-    web[key] = { t: today(), l: l.slice(0, 12).map(({ aisles, ...p }) => ({ ...p, aisles: aisles.slice(0, 3) })) }; saveWeb(); return web[key].l;
+    web[key] = { t: today(), l: [...l.slice(0, 12), ...l.slice(12).filter(p => p.sale && W.fits(key, p.name, p.brand))].map(({ aisles, ...p }) => ({ ...p, aisles: aisles.slice(0, 3) })) }; saveWeb(); return web[key].l;
   }
   async function refresh() {
     if (busy || document.hidden) return; busy = true;
@@ -50,6 +50,12 @@ export function createShop(x) {
         if (!x.active() || Date.now() - aldiDown < 5 * 60000 || !N?.web) break;
         if (await lookup(i.key, i.name)) { if (++n % 4 === 0) soft(); } await new Promise(r => setTimeout(r, 400));
       }
+      // Was ihr oft kauft, prüft die App auch dann auf Angebote, wenn es nicht auf dem Zettel steht.
+      for (const w of regular()) {
+        if (web[w.key]?.t === today()) continue;
+        if (!x.active() || Date.now() - aldiDown < 5 * 60000 || !N?.web) break;
+        if (await lookup(w.key, w.name)) n++; await new Promise(r => setTimeout(r, 400));
+      }
       if (n) soft();
     } catch (e) { console.error(e); } finally { busy = false; }
   }
@@ -57,9 +63,13 @@ export function createShop(x) {
     const l = web[key]?.l; if (!l) return null; const pin = ware(key)?.aldi, p = (pin && l.find(q => q.id === pin)) || W.pickProduct(key, aisle(key, name), l);
     return p ? { ...p, t: web[key].t } : null;
   }
+  const regular = () => wares().filter(w => (w.b || []).length > 1 && W.carries('aldi', aisle(w.key, w.name))).sort((a, b) => b.b.length - a.b.length).slice(0, 25);
+  // Angebote zeigt die App nur, wenn der Preis heute geprüft wurde.
+  const sale = (key, name) => (web[key]?.t === today() ? W.saleOf(key, aisle(key, name), web[key].l, ware(key)?.aldi) : null);
+  const was = p => (p.was ? ` statt ${eur(p.was)}` : '');
   const own = key => Object.fromEntries(Object.keys(W.STORES).map(s => [s, get(W.priceId(s, key), 'preis')]).filter(e => e[1]));
   function priced(i) { const a = aisle(i.key, i.name), off = W.offers({ key: i.key, aisle: a, own: own(i.key), web: aldiFor(i.key, i.name), rep, today: today() }), c = W.costs(i.amts, off, a, i.key); return { a, off, c, pay: s => W.pay(i.amts, off[s], a, i.key), best: W.cheapest(c), n: Object.keys(c).length }; }
-  const from = o => (o.src === 'own' ? (o.n > 1 ? `Ø ${eur(o.avg)} aus ${o.n} Einkäufen, zuletzt ${dShort(o.t)}` : `von euch, ${dShort(o.t)}`) : o.src === 'web' ? `${o.name}, ${o.offer ? 'Aktion, ' : ''}${o.t === today() ? 'heute geprüft' : 'Stand ' + dShort(o.t)}` : `${o.name}, gemeldet ${dShort(o.t)}`);
+  const from = o => (o.src === 'own' ? (o.n > 1 ? `Ø ${eur(o.avg)} aus ${o.n} Einkäufen, zuletzt ${dShort(o.t)}` : `von euch, ${dShort(o.t)}`) : o.src === 'web' ? `${o.name}, ${o.sale ? `Angebot${was(o)}, ` : o.offer ? 'Aktion, ' : ''}${o.t === today() ? 'heute geprüft' : 'Stand ' + dShort(o.t)}` : `${o.name}, gemeldet ${dShort(o.t)}`);
 
   // ---------- Zettel ----------
   function add(name, amts = [], extra = {}) {
@@ -75,7 +85,7 @@ export function createShop(x) {
     put({ ...i, done: done ? Date.now() : 0, day: done ? day : '', in: done ? store : '' }, learn(i.key, i.name, w => W.bought(w, day, done)));
   }
   // Abgehaktes von gestern räumt die App selbst weg.
-  function tidy() { const old = items().filter(i => i.done && Date.now() - i.done > 18 * 36e5); if (old.length) finish(old); }
+  function tidy() { const old = items().filter(i => i.done && Date.now() - i.done > 18 * 36e5); if (old.length) finish(old); const lim = W.weekOf(today(), -26)[0], ol = plans().filter(p => p.day < lim); if (ol.length) del(...ol.map(p => p.id)); }
   function finish(l) {
     const ups = [], ways = {}; for (const i of [...l].sort((a, b) => a.done - b.done)) if (i.in) (ways[i.in] = ways[i.in] || []).push(aisle(i.key, i.name));
     for (const [s, seq] of Object.entries(ways)) { const o = get('weg-' + s, 'weg'), w = W.learnWay(o, seq); if (w && w !== o) ups.push({ ...w, id: 'weg-' + s, k: 'weg' }); }
@@ -84,9 +94,9 @@ export function createShop(x) {
 
   const chips = () => `<div class="mk" role="group" aria-label="Wo kauft ihr gerade ein?"><button data-a="kstore" data-v="" class="${store ? '' : 'on'}" aria-pressed="${!store}">Alle</button>${Object.entries(W.STORES).map(([k, [l]]) => `<button data-a="kstore" data-v="${k}" class="${store === k ? 'on' : ''}" aria-pressed="${store === k}">${l}</button>`).join('')}</div>`;
   function row(i, p) {
-    const o = store && p.off?.[store], sub = [W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
+    const o = store && p.off?.[store], an = !i.done && (!store || store === 'aldi') && sale(i.key, i.name), sub = [W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
     let r = ''; if (!i.done) r = store ? (o ? `<b>${eur(p.pay(store))}</b>${p.best === store && p.n > 1 ? '<em>am günstigsten</em>' : p.best !== store ? `<em>${store_(p.best)} günstiger</em>` : ''}` : '<span class="np">Preis?</span>') : p.best ? `<b>${eur(p.pay(p.best))}</b><em>${store_(p.best)}</em>` : '';
-    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><span class="kp">${r}</span></button></div>`;
+    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${an ? `<span class="an">Angebot bei ALDI${was(an)}</span>` : ''}</span><span class="kp">${r}</span></button></div>`;
   }
   function group(l, way) {
     const m = new Map(W.aisleOrder(way).map(a => [a, []])); for (const e of l) m.get(e.p.a).push(e);
@@ -100,15 +110,16 @@ export function createShop(x) {
   }
   function list() {
     const all = items(), openL = all.filter(i => !i.done).map(i => ({ i, p: priced(i) })), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), on = new Set(all.map(i => i.key)), nm = names();
-    const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
-    if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt, zum Beispiel „2 Milch“ oder „500 g Hackfleisch“. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
+    const deals = regular().filter(w => !on.has(w.key)).map(w => ({ w, p: sale(w.key, w.name) })).filter(e => e.p).slice(0, 8), dealH = deals.length ? `<section class="ks"><h3>Kauft ihr oft, bei ALDI gerade im Angebot</h3><div>${deals.map(e => `<button class="dl" data-a="ksug" data-id="${esc(e.w.id)}">${icon('add')}<span><b>${esc(e.w.name)} ${eur(e.p.c)}</b><small>${esc(e.p.name)}${was(e.p)}</small></span></button>`).join('')}</div></section>` : '';
+    const sug = W.forecast(wares(), on, today()).filter(s => !deals.some(e => e.w.id === s.w.id)), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
+    if (!all.length) return `${sugH}${dealH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt, zum Beispiel „2 Milch“ oder „500 g Hackfleisch“. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
     let body;
     if (store) {
-      const here = openL.filter(e => (e.i.st ? e.i.st === store : W.carries(store, e.p.a) && (!e.p.best || e.p.best === store || !(store in e.p.c)))), rest = openL.filter(e => !here.includes(e));
+      const here = openL.filter(e => (e.i.st ? e.i.st === store : e.p.best === store || (W.carries(store, e.p.a) && (!e.p.best || !(store in e.p.c))))), rest = openL.filter(e => !here.includes(e));
       body = (here.length ? group(here, get('weg-' + store, 'weg')) : `<p class="soft tnone">${openL.length ? 'Für diesen Markt steht nichts auf dem Zettel.' : ''}</p>`) + (rest.length ? `<h2 class="k2">Eher woanders</h2>${rest.map(e => row(e.i, e.p)).join('')}` : '');
     } else body = winner(openL) + group(openL);
-    return chips() + sugH + `<section class="zettel">${body || ''}${!openL.length ? '<p class="soft tnone">Alles im Wagen.</p>' : ''}${done.length ? `<h2 class="k2">Im Wagen <small>${done.length}</small></h2>${done.map(i => row(i, {})).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button>` : ''}</section>`
-      + (openL.length ? '<p class="soft s kinfo">Preise ohne Gewähr. Ein Tipp auf den Artikel zeigt, woher sie stammen.</p>' : '');
+    return chips() + sugH + dealH + `<section class="zettel">${body || ''}${!openL.length ? '<p class="soft tnone">Alles im Wagen.</p>' : ''}${done.length ? `<h2 class="k2">Im Wagen <small>${done.length}</small></h2>${done.map(i => row(i, {})).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button>` : ''}</section>`
+      + (openL.length ? '<p class="soft s kinfo">Preise ohne Gewähr. Ein Tipp auf den Artikel zeigt, woher sie stammen.</p>' + (LEAFLET[store] ? `<button class="btn alt" style="background:var(--card)" data-a="open" data-v="${LEAFLET[store]}">Angebote bei ${store_(store)} ansehen</button>` : '') : '');
   }
 
   // ---------- Gerichte ----------
@@ -129,6 +140,29 @@ export function createShop(x) {
     sheet('Was habt ihr schon?', `<p class="soft">Tippt an, was noch da ist. Das kommt nicht auf den Zettel.</p>${l.map((z, k) => `<button class="hv ${z.have ? 'on' : ''}" data-a="khave" data-v="${k}" role="checkbox" aria-checked="${!!z.have}"><i>${icon('check')}</i><span><b>${esc(z.name)}</b><small>${esc([W.amtText(z.amts), z.from.join(', ')].filter(Boolean).join(', '))}</small></span><em>${z.have ? 'Haben wir' : ''}</em></button>`).join('')}<div class="stick"><button class="btn" data-a="khok">${n ? `${n} ${n === 1 ? 'Zutat' : 'Zutaten'} auf den Zettel` : 'Alles da, nichts einkaufen'}</button></div>`);
   }
 
+  // ---------- Wochenplan ----------
+  const plans = () => by('plan'), dayName = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long' }), dayNum = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+  const mealOf = p => p.g && get(p.g, 'gericht'), buyable = () => W.toBuy(plans(), W.weekOf(today(), week), today()).filter(p => mealOf(p)?.z?.length);
+  function planView() {
+    const days = W.weekOf(today(), week), l = plans();
+    return `<div class="kwk"><button data-a="kweek" data-v="-1" aria-label="Woche zurück" ${week <= -1 ? 'disabled' : ''}>${icon('back')}</button><span><b>${week === 0 ? 'Diese Woche' : week === 1 ? 'Nächste Woche' : week === -1 ? 'Letzte Woche' : `In ${week} Wochen`}</b><small>${dayNum(days[0])} bis ${dayNum(days[6])}</small></span><button class="fw" data-a="kweek" data-v="1" aria-label="Woche weiter" ${week >= 4 ? 'disabled' : ''}>${icon('back')}</button></div>
+${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.at); return `<section class="kd ${d === today() ? 'now' : ''} ${d < today() ? 'past' : ''}"><div class="kdh"><h2>${dayName(d)}</h2><span>${d === today() ? 'heute' : dayNum(d)}</span><button data-a="kplan" data-v="${d}" aria-label="Gericht für ${dayName(d)} eintragen">${icon('add')}</button></div>${t.map(p => `<button class="kdm" data-a="kpopen" data-id="${esc(p.id)}"><b>${esc(mealOf(p)?.name || p.name)}</b><small>${mealOf(p) ? `${p.p} ${p.p === 1 ? 'Person' : 'Personen'}${p.buy ? ', Zutaten eingeplant' : ''}` : 'Ohne Zutaten'}</small></button>`).join('')}</section>`; }).join('')}`;
+  }
+  function planSheet(day) {
+    planDay = day; const l = W.byLast(by('gericht'), plans());
+    sheet(`${dayName(day)}, ${dayNum(day)}`, `${l.length ? l.map(({ m, last }) => `<button class="hv" data-a="kpadd" data-id="${esc(m.id)}"><span><b>${esc(m.name)}</b><small>${last ? (last < today() ? `zuletzt am ${dShort(last)}` : `geplant am ${dShort(last)}`) : 'noch nie geplant'}</small></span>${icon('add')}</button>`).join('') : '<p class="soft">Ihr habt noch keine Gerichte gespeichert. Unter „Gerichte“ legt ihr sie mit Zutaten an.</p>'}
+<form id="kpform"><label class="f rh">Etwas anderes, ohne Zutaten<input id="k-free" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="z. B. Reste oder Essen gehen"></label><button class="btn">Eintragen</button></form>`);
+  }
+  function planItem(id) {
+    const p = get(id, 'plan'); if (!p) return closeSheet(); const m = mealOf(p);
+    sheet(m?.name || p.name, `<p class="soft">${dayName(p.day)}, ${dayNum(p.day)}</p>${m ? `<div class="card" style="padding:0">${stepper('kpp', p.id, p.p)}</div>` : ''}<h3 class="rh">Auf einen anderen Tag</h3><div class="mk wrap wd">${W.weekOf(today(), week).map(d => `<button data-a="kpmove" data-id="${esc(id)}" data-v="${d}" class="${d === p.day ? 'on' : ''}" aria-label="${dayName(d)}">${dayName(d).slice(0, 2)}</button>`).join('')}</div>${p.buy ? `<button class="btn alt" data-a="kpagain" data-id="${esc(id)}">Zutaten noch einmal einkaufen</button>` : ''}<button class="btn" data-a="kclose">Fertig</button><button class="btn bad" data-a="kpdel" data-id="${esc(id)}">Aus dem Plan nehmen</button>`);
+  }
+  function plan(name, g, p) { put({ id: uid('p'), k: 'plan', day: planDay, name, ...(g ? { g, p } : {}), at: Date.now() }); closeSheet(); render(); }
+  function haveFrom(picks, ids) {
+    const l = W.mergeMeals(picks); if (!l.length) return toast('Diese Gerichte haben noch keine Zutaten.');
+    have = { ids, l: l.map(z => ({ ...z, have: (ware(z.key)?.h || 0) >= 2 })) }; haveSheet();
+  }
+
   // ---------- Artikel ----------
   function itemSheet(id) {
     const i = get(id, 'kauf'); if (!i) return; const p = priced(i), ref = Object.values(p.off).find(o => o.v), l = (web[i.key]?.l || []).filter(q => W.fits(i.key, q.name, q.brand)).slice(0, 6), cur = aldiFor(i.key, i.name);
@@ -136,7 +170,7 @@ export function createShop(x) {
     sheet(i.name, `<div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === p.a ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div>
 <h3>Preise${ref ? ` für ${esc(W.sizeText(ref))}` : ''}</h3><p class="soft s">Tragt ein, was ihr bezahlt habt. Eure Preise gehen vor.</p>
 ${Object.keys(W.STORES).map(s => { const o = p.off[s], v = o && Math.round(o.v && ref && o.u === ref.u ? o.c * ref.v / o.v : o.c); return `<div class="ps ${p.best === s && p.n > 1 ? 'best' : ''}"><span class="m"><b>${store_(s)}${p.best === s && p.n > 1 ? ' <em>am günstigsten</em>' : ''}</b><span>${o ? esc(from(o)) : 'Kein Preis bekannt'}</span></span><label><input data-p="${s}" inputmode="decimal" autocomplete="off" aria-label="Preis bei ${store_(s)}" placeholder="${v ? (v / 100).toFixed(2).replace('.', ',') : '–'}" value="${o?.src === 'own' ? (v / 100).toFixed(2).replace('.', ',') : ''}"> €</label></div>`; }).join('')}
-${l.length ? `<h3 class="rh">Bei ALDI SÜD im Sortiment</h3><p class="soft s">Welcher ist eurer? Danach rechnet die App damit.</p>${l.map(q => `<button class="hv ${cur?.id === q.id ? 'on' : ''}" data-a="kpin" data-v="${esc(q.id)}" role="radio" aria-checked="${cur?.id === q.id}"><i>${icon('check')}</i><span><b>${esc(q.name)}</b><small>${esc([q.brand, q.gp, q.offer ? `Aktion seit ${dShort(q.offer)}` : ''].filter(Boolean).join(', '))}</small></span><em>${eur(q.c)}</em></button>`).join('')}` : ''}
+${l.length ? `<h3 class="rh">Bei ALDI SÜD im Sortiment</h3><p class="soft s">Welcher ist eurer? Danach rechnet die App damit.</p>${l.map(q => `<button class="hv ${cur?.id === q.id ? 'on' : ''}" data-a="kpin" data-v="${esc(q.id)}" role="radio" aria-checked="${cur?.id === q.id}"><i>${icon('check')}</i><span><b>${esc(q.name)}</b><small>${esc([q.brand, q.gp, q.sale ? `Angebot${was(q)}` : q.offer ? `Aktion seit ${dShort(q.offer)}` : ''].filter(Boolean).join(', '))}</small></span><em>${eur(q.c)}</em></button>`).join('')}` : ''}
 <h3 class="rh">Wo kaufen?</h3><div class="mk wrap"><button data-a="kfix" data-v="" class="${i.st ? '' : 'on'}">Egal</button>${Object.entries(W.STORES).map(([k, [n]]) => `<button data-a="kfix" data-v="${k}" class="${i.st === k ? 'on' : ''}">${n}</button>`).join('')}</div>
 <button class="btn" data-a="kitemok">Fertig</button><button class="btn bad" data-a="kdel" data-id="${esc(id)}">Vom Zettel nehmen</button>`, { close: () => { readItem(); open = null; } });
   }
@@ -153,9 +187,9 @@ ${l.length ? `<h3 class="rh">Bei ALDI SÜD im Sortiment</h3><p class="soft s">We
   function compSheet() {
     const l = items().filter(i => !i.done).map(i => ({ i, p: priced(i) })), c = W.compare(l.map(e => e.p.c));
     sheet('Preisvergleich', `${c.win ? `<p><b>${store_(c.win.store)}</b> ist bei ${c.win.n} Artikeln, deren Preis überall bekannt ist, am günstigsten, auf gleiche Menge gerechnet:</p>${c.win.sums.map(([s, v]) => `<div class="head kl"><span>${store_(s)}</span><b>${eur(v)}</b></div>`).join('')}` : '<p>Für einen Gesamtsieger fehlen noch Preise: Es braucht mindestens drei Artikel, deren Preis in denselben Märkten bekannt ist.</p>'}
-<h3 class="rh">Bekannte Preise je Markt</h3>${Object.keys(W.STORES).map(s => { const o = c.stores[s]; return `<div class="ps"><span class="m"><b>${store_(s)}</b><span>${o ? `${o.n} von ${c.all} Artikeln` : 'Noch keine Preise'}</span></span><button class="link" data-a="open" data-v="${LEAFLET[s]}">Angebote</button></div>`; }).join('')}
+<h3 class="rh">Bekannte Preise je Markt</h3>${Object.keys(W.STORES).map(s => { const o = c.stores[s]; return `<div class="ps"><span class="m"><b>${store_(s)}</b><span>${o ? `${o.n} von ${c.all} Artikeln` : 'Noch keine Preise'}</span></span>${LEAFLET[s] ? `<button class="link" data-a="open" data-v="${LEAFLET[s]}">Angebote</button>` : ''}</div>`; }).join('')}
 ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstigsten ist: ${eur(l.reduce((a, e) => a + (e.p.best ? e.p.pay(e.p.best) : 0), 0))} für ${c.priced} Artikel.</p>` : ''}
-<h3 class="rh">Woher kommen die Preise?</h3><p class="soft s"><b>Eure Preise</b> tragt ihr am Artikel ein. Ab dem zweiten Einkauf zeigt die App den Durchschnitt.</p><p class="soft s"><b>ALDI SÜD</b> fragt die App täglich im Netz ab.</p><p class="soft s"><b>Gemeldete Preise</b> haben andere Kunden in ganz Deutschland eingetragen, sie können Monate alt sein und im eigenen Markt abweichen. Stand der Datei: ${repDate ? dShort(repDate) : 'noch nicht geladen'}. <button class="link" data-a="open" data-v="https://prices.openfoodfacts.org">Open Prices, Open Food Facts, ODbL</button></p>`);
+<h3 class="rh">Woher kommen die Preise?</h3><p class="soft s"><b>Eure Preise</b> tragt ihr am Artikel ein. Ab dem zweiten Einkauf zeigt die App den Durchschnitt.</p><p class="soft s"><b>ALDI SÜD</b> fragt die App täglich im Netz ab, auch Angebote. Für die anderen Märkte gibt es dafür keine offene Quelle, dort führt „Angebote“ auf deren Seite.</p><p class="soft s"><b>Gemeldete Preise</b> haben andere Kunden in ganz Deutschland eingetragen, sie können Monate alt sein und im eigenen Markt abweichen. Stand der Datei: ${repDate ? dShort(repDate) : 'noch nicht geladen'}. <button class="link" data-a="open" data-v="https://prices.openfoodfacts.org">Open Prices, Open Food Facts, ODbL</button></p>`);
   }
 
   // ---------- Eingabe mit Vorschlägen ----------
@@ -184,10 +218,12 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
 
   function draw() {
     const v = $('#view'), y = v.scrollTop, m = meal && get(meal, 'gericht'); if (meal && !m) meal = null;
-    v.innerHTML = m ? mealView(m) : `<div class="seg kseg"><button data-a="ktab" data-v="liste" class="${tab === 'liste' ? 'on' : ''}" aria-pressed="${tab === 'liste'}">Zettel</button><button data-a="ktab" data-v="gerichte" class="${tab === 'gerichte' ? 'on' : ''}" aria-pressed="${tab === 'gerichte'}">Gerichte</button></div>${tab === 'liste' ? list() : meals()}`;
+    v.innerHTML = m ? mealView(m) : `<div class="seg kseg"><button data-a="ktab" data-v="liste" class="${tab === 'liste' ? 'on' : ''}" aria-pressed="${tab === 'liste'}">Zettel</button><button data-a="ktab" data-v="gerichte" class="${tab === 'gerichte' ? 'on' : ''}" aria-pressed="${tab === 'gerichte'}">Gerichte</button><button data-a="ktab" data-v="woche" class="${tab === 'woche' ? 'on' : ''}" aria-pressed="${tab === 'woche'}">Woche</button></div>${tab === 'liste' ? list() : tab === 'woche' ? planView() : meals()}`;
     const nav = $('#nav');
-    if (tab === 'gerichte' && !m) nav.innerHTML = picked.size ? `<div class="kgo"><button class="btn" data-a="kmgo">Einkaufsliste aus ${picked.size === 1 ? '1 Gericht' : picked.size + ' Gerichten'}</button></div>` : '';
+    if (tab === 'woche' && !m) { const n = buyable().length; nav.innerHTML = n ? `<div class="kgo"><button class="btn" data-a="kpgo">Einkaufsliste aus ${n === 1 ? '1 Gericht' : n + ' Gerichten'}</button></div>` : ''; }
+    else if (tab === 'gerichte' && !m) nav.innerHTML = picked.size ? `<div class="kgo"><button class="btn" data-a="kmgo">Einkaufsliste aus ${picked.size === 1 ? '1 Gericht' : picked.size + ' Gerichten'}</button></div>` : '';
     else if (!$('#kform') || !nav.contains(document.activeElement)) { nav.innerHTML = composer(); suggest(); }
+    const c = $('.mk .on'); if (c && store) c.parentNode.scrollLeft = c.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2;
     v.scrollTop = y; if (fresh) setTimeout(() => { fresh = null; }, 0);
   }
   const top = () => { $('#view').scrollTop = 0; };
@@ -200,26 +236,30 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
     kpin: e => { readItem(); const i = get(open.id, 'kauf'); put(learn(i.key, i.name, { aldi: e.v })); itemSheet(i.id); }, kfix: e => { readItem(); const i = get(open.id, 'kauf'); put({ ...i, st: e.v }); itemSheet(i.id); },
     kitemok: closeSheet, kdel: e => { open = null; del(e.id); closeSheet(); toast('Vom Zettel genommen.'); },
     kfin: () => sheet('Einkauf abschließen', `<p>Das Abgehakte verschwindet vom Zettel. Was offen ist, bleibt stehen.</p><label class="f">Bezahlt in Euro (freiwillig)<input id="k-sum" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft s">Mit Betrag trägt die App den Einkauf bei „Haushalt“ ein. Bezahlt ihr mit Karte und lest das Konto ein, lasst das Feld leer.</p><button class="btn" data-a="kfinok">Fertig</button>`),
-    kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), s = l.map(i => i.in).find(Boolean); if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: s ? store_(s) : 'Einkauf', cat: s === 'rossmann' ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
+    kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), s = l.map(i => i.in).find(Boolean); if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: s ? store_(s) : 'Einkauf', cat: W.DRUG.has(s) ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
     kmpick: e => { picked.has(e.id) ? picked.delete(e.id) : picked.set(e.id, get(e.id, 'gericht')?.p || 2); render(); }, kmp: e => { picked.set(e.id, Math.max(1, picked.get(e.id) + +e.v)); render(); },
     kmnew: () => { const id = uid('g'); put({ id, k: 'gericht', name: 'Neues Gericht', p: 2, z: [] }); tab = 'gerichte'; meal = id; $('#nav').innerHTML = ''; render(); top(); $('#k-mname').focus(); $('#k-mname').select(); },
     kmedit: e => { meal = e.id; $('#nav').innerHTML = ''; render(); top(); }, kback: () => { flush(); meal = null; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
     kmbase: e => { flush(); saveMeal({ p: Math.max(1, (get(meal, 'gericht').p || 2) + +e.v) }); render(); }, kzdel: e => { flush(); saveMeal({ z: get(meal, 'gericht').z.filter((_, n) => n !== +e.v) }); render(); },
     kmdel: () => { flush(); const m = get(meal, 'gericht'); confirmSheet('Gericht löschen?', `„${m.name}“ verschwindet auf beiden Handys.`, 'Löschen', () => { picked.delete(m.id); meal = null; del(m.id); $('#nav').innerHTML = ''; closeSheet(); }); },
-    kmgo: () => { const l = W.mergeMeals([...picked].map(([id, p]) => ({ meal: get(id, 'gericht'), p })).filter(q => q.meal)); if (!l.length) return toast('Diese Gerichte haben noch keine Zutaten.'); have = { l: l.map(z => ({ ...z, have: (ware(z.key)?.h || 0) >= 2 })) }; haveSheet(); },
+    kmgo: () => haveFrom([...picked].map(([id, p]) => ({ meal: get(id, 'gericht'), p })).filter(q => q.meal)),
+    kpgo: () => { const l = buyable(); haveFrom(l.map(p => ({ meal: mealOf(p), p: p.p })), l.map(p => p.id)); },
+    kweek: e => { week = Math.max(-1, Math.min(4, week + +e.v)); render(); top(); }, kplan: e => planSheet(e.v), kpopen: e => planItem(e.id), kclose: closeSheet,
+    kpadd: e => { const m = get(e.id, 'gericht'); if (m) plan(m.name, m.id, m.p || 2); }, kpp: e => { const p = get(e.id, 'plan'); if (p) put({ ...p, p: Math.max(1, p.p + +e.v) }); planItem(e.id); },
+    kpmove: e => { const p = get(e.id, 'plan'); if (p) put({ ...p, day: e.v }); closeSheet(); render(); }, kpagain: e => { const p = get(e.id, 'plan'); if (p) put({ ...p, buy: 0 }); closeSheet(); render(); }, kpdel: e => { del(e.id); closeSheet(); render(); },
     khave: e => { have.l[e.v].have = !have.l[e.v].have; haveSheet(); },
-    khok: () => { const need = have.l.filter(z => !z.have); put(...have.l.map(z => learn(z.key, z.name, w => ({ h: z.have ? (w.h || 0) + 1 : 0 })))); for (const z of need) add(z.name, z.amts, { from: z.from }); picked.clear(); have = null; tab = 'liste'; $('#nav').innerHTML = ''; closeSheet(); top(); toast(need.length ? `${need.length} ${need.length === 1 ? 'Zutat steht' : 'Zutaten stehen'} auf dem Zettel.` : 'Ihr habt alles da.'); refresh(); },
+    khok: () => { const need = have.l.filter(z => !z.have); put(...have.l.map(z => learn(z.key, z.name, w => ({ h: z.have ? (w.h || 0) + 1 : 0 })))); for (const z of need) add(z.name, z.amts, { from: z.from }); const pl = (have.ids || []).map(id => get(id, 'plan')).filter(Boolean); if (pl.length) put(...pl.map(p => ({ ...p, buy: 1 }))); picked.clear(); have = null; tab = 'liste'; $('#nav').innerHTML = ''; closeSheet(); top(); toast(need.length ? `${need.length} ${need.length === 1 ? 'Zutat steht' : 'Zutaten stehen'} auf dem Zettel.` : 'Ihr habt alles da.'); refresh(); },
   };
 
   document.addEventListener('input', ev => { if (ev.target.id === 'k-new') { typing = ev.target.value; suggest(); } if (ev.target.dataset?.p) ev.target.dataset.dirty = 1; });
   document.addEventListener('change', ev => { if (ev.target.dataset?.z) { const m = get(meal, 'gericht'), n = +ev.target.dataset.z, a = W.parseAmount(ev.target.value); if (!m?.z[n]) return; if (!a.length && ev.target.value.trim()) toast('Diese Menge verstehe ich nicht. Zum Beispiel: 500 g, 2 oder 1 Dose.'); else saveMeal({ z: m.z.map((z, i) => (i === n ? { ...z, amts: a } : z)) }); soft(); } if (ev.target.id === 'k-mname') flush(); });
-  document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } });
+  document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } if (ev.target.id === 'kpform') { ev.preventDefault(); const n = $('#k-free').value.trim(); if (n) plan(n); } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.target.id === 'k-mname' || ev.target.dataset?.z)) ev.target.blur(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (x.active()) refresh(); });
 
   return {
     draw, actions, answer, flush, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
     back: () => { if (typing) { typing = ''; $('#nav').innerHTML = composer(); return true; } if (meal) { actions.kback(); return true; } if (tab !== 'liste') { actions.ktab({ v: 'liste' }); return true; } return false; },
-    preview: () => { const o = items().filter(i => !i.done); return { n: o.length, any: items().length, top: o.sort((a, b) => b.at - a.at).slice(0, 3).map(i => i.name) }; },
+    preview: () => { const o = items().filter(i => !i.done); return { heute: plans().filter(p => p.day === today()).sort((a, b) => a.at - b.at).map(p => mealOf(p)?.name || p.name).join(', '), n: o.length, any: items().length, top: o.sort((a, b) => b.at - a.at).slice(0, 3).map(i => i.name) }; },
   };
 }

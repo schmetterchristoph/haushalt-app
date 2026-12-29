@@ -1,7 +1,7 @@
 // Sammelt gemeldete Regalpreise der letzten zwölf Monate aus Open Prices (Open Food Facts, Lizenz ODbL) als kleine Datei für die App.
 import { writeFileSync } from 'node:fs';
 const API = 'https://prices.openfoodfacts.org/api/v1/prices', since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-const CHAINS = { aldi: ['Aldi', /s(ü|ue)d/i], edeka: ['Edeka', /edeka|e[- ]center|marktkauf/i], netto: ['Netto', /marken/i], rewe: ['Rewe', /rewe/i], rossmann: ['Rossmann', /rossmann/i] };
+const CHAINS = { aldi: ['Aldi', /s(ü|ue)d/i], edeka: ['Edeka', /edeka|e[- ]center|marktkauf/i], netto: ['Netto', /marken/i], rewe: ['Rewe', /rewe/i], rossmann: ['Rossmann', /rossmann/i], lidl: ['Lidl', /lidl/i], dm: ['dm', /\bdm\b/i] };
 // Lose Ware hat keinen Strichcode, nur eine Art.
 const LOSE = { tomatoes: 'Tomaten', 'cherry-tomatoes': 'Cherrytomaten', cucumbers: 'Gurke', bananas: 'Bananen', apples: 'Äpfel', potatoes: 'Kartoffeln', carrots: 'Karotten', onions: 'Zwiebeln', lemons: 'Zitronen', oranges: 'Orangen', mandarins: 'Mandarinen', pears: 'Birnen', avocados: 'Avocado', courgettes: 'Zucchini', zucchini: 'Zucchini', broccoli: 'Brokkoli', cauliflowers: 'Blumenkohl', 'bell-peppers': 'Paprika', 'red-bell-peppers': 'Paprika', garlic: 'Knoblauch', ginger: 'Ingwer', leeks: 'Lauch', mushrooms: 'Champignons', kiwis: 'Kiwi', mangoes: 'Mango', grapes: 'Weintrauben', strawberries: 'Erdbeeren', 'sweet-potatoes': 'Süßkartoffeln', eggplants: 'Aubergine', limes: 'Limetten' };
 const rows = new Map(), wait = ms => new Promise(r => setTimeout(r, ms));

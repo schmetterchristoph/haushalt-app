@@ -59,6 +59,22 @@ test('Gerichte: Zutaten zusammenzählen und auf Personen umrechnen', () => {
   const Z = l => l.map(W.parseItem), a = { name: 'Bolognese', p: 2, z: Z(['500 g Hackfleisch', '1 Zwiebel', 'Salz']) }, b = { name: 'Chili', p: 4, z: Z(['800 g Hackfleisch', '2 Zwiebeln', '1 Dose Mais']) };
   eq(W.mergeMeals([{ meal: a, p: 4 }, { meal: b, p: 4 }]).map(z => [z.name, W.amtText(z.amts), z.from.length]), [['Hackfleisch', '1,8 kg', 2], ['Zwiebel', '4 ×', 2], ['Salz', '', 1], ['Mais', '1 Dose', 1]]);
 });
+test('Angebote: nur was ALDI heute als Angebot führt, nichts aus der Zukunft', () => {
+  const A = (sku, name, amount, cats, x = {}) => ({ sku, name, sellingSize: '500 g', categories: cats.map(name => ({ name })), onSaleDate: x.on, price: { amount, wasPriceDisplay: x.was } }), day = '2026-12-29';
+  const l = W.readAldi({ data: [A('1', 'Paprika Mix 500 g', 159, ['Wochenangebote', 'Frischeprodukte im Angebot'], { was: '2,19 €' }), A('2', 'Paprika rot 500 g', 199, ['Obst & Gemüse']), A('3', 'Paprika Edelsüß', 75, ['Saucen, Öle & Gewürze'], { was: '0,79 €' }), A('4', 'Paprika Mix 500 g', 99, ['Wochenangebote'], { on: '2027-01-04' })] }, day);
+  eq(l.map(p => [p.id, p.sale, p.was]), [['1', 1, 219], ['2', undefined, undefined], ['3', undefined, 79]]);
+  assert.equal(W.saleOf(k('Paprika'), 'obst', l).id, '1'); assert.equal(W.pickProduct(k('Paprika'), 'obst', l).id, '1'); assert.equal(W.saleOf(k('Paprika'), 'obst', l, '2'), null); assert.equal(W.saleOf(k('Milch'), 'kuehl', l), null); assert.equal(W.saleOf(k('Milch'), 'kuehl', undefined), null);
+});
+test('Lidl und dm: dm führt wie Rossmann Drogerie', () => {
+  eq(['lidl', 'dm', 'rossmann'].map(s => [W.carries(s, 'kuehl'), W.carries(s, 'drog')]), [[true, true], [false, true], [false, true]]);
+  eq(Object.keys(W.readReported({ liste: [['lidl', 'Milch', '', '1 l', 95, 1, '2026-12-01'], ['dm', 'Seife', '', '', 55, 1, '2026-12-01']] })), ['lidl', 'dm']);
+});
+test('Wochenplan: Montag zuerst, nur Offenes ab heute, lange nicht Gekochtes zuerst', () => {
+  eq(W.weekOf('2026-12-29'), ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']); assert.equal(W.weekOf('2027-01-03')[0], '2026-12-28'); assert.equal(W.weekOf('2026-03-23', 1)[0], '2026-03-30');
+  const l = [{ id: 1, g: 'a', day: '2026-12-28' }, { id: 2, g: 'a', day: '2026-12-29' }, { id: 3, g: 'b', day: '2026-12-30', buy: 1 }, { id: 4, day: '2026-12-31' }, { id: 5, g: 'b', day: '2027-01-04' }];
+  eq(W.toBuy(l, W.weekOf('2026-12-29'), '2026-12-29').map(p => p.id), [2]);
+  eq(W.byLast([{ id: 'b', name: 'B' }, { id: 'a', name: 'A' }, { id: 'c', name: 'C' }], l).map(e => e.m.id), ['c', 'a', 'b']);
+});
 test('Antwort von ALDI lesen, auch wenn Felder fehlen', () => {
   const l = W.readAldi({ data: [{ sku: '1', name: 'Eier aus Freilandhaltung, 10er-Packung', price: { amount: 299 } }, { name: 'ohne Preis', price: null }, { sku: 2, name: 'H-Milch 1 l', sellingSize: '1 l', onSaleDate: '2026-12-14', price: { amount: 88, comparison: 88, comparisonDisplay: '0,88 €/1 l' }, categories: [{ name: 'Milch' }] }] }, '2026-12-29');
   eq(l.map(p => [p.c, p.v, p.u, p.offer]), [[299, 10, 'st', undefined], [88, 1000, 'ml', '2026-12-14']]); eq(W.readAldi(null, 'x'), []);

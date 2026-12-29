@@ -1,7 +1,8 @@
 // Einkaufszettel, reine Logik ohne Oberfläche: Eingaben verstehen, aus Einkäufen lernen, Preise vergleichen.
 import { hash } from './core.js';
 
-export const STORES = { aldi: ['ALDI SÜD', '#00246f'], edeka: ['EDEKA', '#e3a500'], netto: ['Netto', '#d3261c'], rewe: ['REWE', '#b0052b'], rossmann: ['Rossmann', '#c3002d'] };
+export const STORES = { aldi: ['ALDI SÜD', '#00246f'], edeka: ['EDEKA', '#e3a500'], netto: ['Netto', '#d3261c'], rewe: ['REWE', '#b0052b'], rossmann: ['Rossmann', '#c3002d'], lidl: ['Lidl', '#0050aa'], dm: ['dm', '#002878'] };
+export const DRUG = new Set(['rossmann', 'dm']);
 // Abteilungen in der Reihenfolge, in der man meist durch den Markt geht. Die Muster ordnen Abteilungen von ALDI zu.
 export const AISLES = {
   obst: ['Obst und Gemüse', '🥦', /obst|gemüse/i], brot: ['Brot und Backwaren', '🥖', /brot|back(waren|box)/i], fleisch: ['Fleisch, Wurst, Fisch', '🥩', /fleisch|wurst|fisch/i], kuehl: ['Milch, Käse, Eier', '🧀', /milch|käse|eier|kühl/i],
@@ -10,7 +11,7 @@ export const AISLES = {
   baby: ['Baby und Kind', '🍼', /baby|kind/i], tier: ['Haustier', '🐾', /tier/i], sonst: ['Sonstiges', '🛒', /$^/],
 };
 const DROGERIE = new Set(['drog', 'haushalt', 'baby', 'tier']);
-export const carries = (store, aisle) => store !== 'rossmann' || DROGERIE.has(aisle) || aisle === 'sonst';
+export const carries = (store, aisle) => !DRUG.has(store) || DROGERIE.has(aisle) || aisle === 'sonst';
 
 export const CATALOG = {
   obst: 'Äpfel,Apfel,Bananen,Birnen,Trauben,Weintrauben,Orangen,Mandarinen,Clementinen,Zitronen,Limetten,Kiwi,Mango,Ananas,Melone,Erdbeeren,Himbeeren,Heidelbeeren,Avocado,Tomaten,Cherrytomaten,Gurke,Paprika,Zucchini,Aubergine,Karotten,Möhren,Kartoffeln,Süßkartoffeln,Zwiebeln,Rote Zwiebeln,Frühlingszwiebeln,Knoblauch,Ingwer,Lauch,Porree,Sellerie,Brokkoli,Blumenkohl,Rosenkohl,Rotkohl,Weißkohl,Wirsing,Kohlrabi,Spinat,Salat,Eisbergsalat,Feldsalat,Rucola,Champignons,Radieschen,Spargel,Kürbis,Mais,Bohnen,Petersilie,Schnittlauch,Basilikum',
@@ -46,7 +47,7 @@ export function fits(key, title, brand = '') {
   const q = key.split(' ').filter(Boolean); if (!q.length) return 0;
   const has = (l, w) => l.some(x => x === w || (w.length > 3 && x.endsWith(w))), all = words(brand + ' ' + title).map(stem);
   if (!q.every(w => has(all, w))) return 0;
-  const main = title.split(/,|\d/)[0].trim().split(/[\s-]+/).filter(w => /^[A-ZÄÖÜ]/.test(w)); // „Hackfleisch gemischt 800 g“ → Hackfleisch
+  const main = title.split(/,|\d/)[0].trim().split(/[\s-]+/).filter(w => /^[A-ZÄÖÜ]/.test(w) && !/^(Mix|Trio|Netz|Schale|Packung|Klasse)$/.test(w)); // „Hackfleisch gemischt 800 g“ → Hackfleisch
   return main.length && has(words(main[main.length - 1]).map(stem), q[q.length - 1]) ? 2 : 1;
 }
 // Gemeldete Artikel tragen freie Namen. Als Preis für „Milch“ zählt nur, was außer der Sache selbst höchstens Beiwerk im Namen hat.
@@ -140,14 +141,18 @@ export function addPrice(rec, key, store, cents, size, day) {
   return { ...rec, id: priceId(store, key), k: 'preis', key, st: store, h: h.sort((a, b) => (a.t < b.t ? -1 : 1)).slice(-8) };
 }
 const unitPrice = o => (o.v ? o.c / o.v : null);
+// ALDI führt Angebote in eigenen Abteilungen, die nichts über die Ware sagen.
+const OFFER = /angebot/i;
 /** Sucht unter Produkten das günstigste, das wirklich passt. l: [{ name, brand, c, v, u, aisles, offer }] */
 export function pickProduct(key, aisle, l) {
   const known = KNOWN.has(key), rx = AISLES[aisle]?.[2];
-  let c = l.map(p => ({ p, f: fits(key, p.name, p.brand), a: rx && p.aisles?.some(x => rx.test(x)) ? 1 : 0 })).filter(x => x.f && (!known || x.f === 2)); if (!c.length) return null;
+  let c = l.map(p => ({ p, f: fits(key, p.name, p.brand), a: rx && p.aisles?.some(x => rx.test(x)) || (p.sale && p.aisles?.length && p.aisles.every(x => OFFER.test(x))) ? 1 : 0 })).filter(x => x.f && (!known || x.f === 2)); if (!c.length) return null;
   const best = Math.max(...c.map(x => x.a)), f = Math.max(...c.filter(x => x.a === best).map(x => x.f)); c = c.filter(x => x.a === best && x.f === f).map(x => x.p);
   const u = middleUnit(c), sized = c.filter(p => p.v && p.u === u); if (sized.length * 2 >= c.length) return sized.sort((a, b) => unitPrice(a) - unitPrice(b))[0];
   return c.sort((a, b) => a.c - b.c)[0];
 }
+/** Passendes Produkt, das gerade im Angebot ist. Ist einer als eurer gewählt, zählt nur der. */
+export function saleOf(key, aisle, l, pin) { const s = (l || []).filter(p => p.sale); return (pin && l?.some(p => p.id === pin) ? s.find(p => p.id === pin) : pickProduct(key, aisle, s)) || null; }
 const middleUnit = l => { const n = {}; for (const p of l) if (p.v) n[p.u] = (n[p.u] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0]; };
 const FRESH = { own: 180, web: 3, rep: 365 };
 /** Bekannte Preise je Markt für einen Artikel. Eigene zuerst, dann ALDI im Netz, dann von anderen gemeldete. Nichts wird geschätzt. */
@@ -196,9 +201,10 @@ export function compare(list) {
 }
 /** Antwort von ALDI in unsere Form bringen. Unbekanntes wird übergangen. */
 export function readAldi(j, day) {
-  return (j?.data || []).filter(p => p?.name && p.price?.amount > 0 && !p.discontinued).map(p => {
+  return (j?.data || []).filter(p => p?.name && p.price?.amount > 0 && !p.discontinued && !(String(p.onSaleDate || '').slice(0, 10) > day)).map(p => {
     const u = p.price.comparison, z = parseSize(p.sellingSize) || parseSize((/(\d+\s*x\s*)?\d+(,\d+)?\s*(kg|g|ml|l)\b/i.exec(p.name) || [])[0]) || (/(\d+)er[- ]?(Pack|Box)/i.exec(p.name) ? { v: +/(\d+)er/.exec(p.name)[1], u: 'st' } : null);
-    return { id: String(p.sku), name: String(p.name), brand: String(p.brandName || ''), c: p.price.amount, ...(z || {}), t: day, aisles: (p.categories || []).map(c => String(c.name)), ...(p.onSaleDate ? { offer: String(p.onSaleDate).slice(0, 10) } : {}), ...(u ? { gp: String(p.price.comparisonDisplay || '') } : {}) };
+    const cats = (p.categories || []).map(c => String(c.name)), was = Math.round(parseFloat(String(p.price.wasPriceDisplay || '').replace(/[^\d,]/g, '').replace(',', '.')) * 100), sale = cats.some(c => OFFER.test(c));
+    return { id: String(p.sku), name: String(p.name), brand: String(p.brandName || ''), c: p.price.amount, ...(z || {}), t: day, aisles: cats, ...(sale ? { sale: 1 } : {}), ...(was > p.price.amount ? { was } : {}), ...(p.onSaleDate ? { offer: String(p.onSaleDate).slice(0, 10) } : {}), ...(u ? { gp: String(p.price.comparisonDisplay || '') } : {}) };
   });
 }
 /** Datei mit gemeldeten Preisen: [Markt, Name, Marke, Größe, Cent, Anzahl, Datum] */
@@ -215,4 +221,16 @@ export function mergeMeals(picks) {
   }
   // Dosen und Stücke kauft man ganz.
   return [...m.values()].map(z => ({ ...z, amts: z.amts.map(a => (a.u === 'g' || a.u === 'ml' || SPOON.has(a.u) ? a : { ...a, v: Math.ceil(a.v - 1e-9) })) }));
+}
+
+// ---------- Wochenplan ----------
+const iso = n => new Date((n - .5) * DAY).toISOString().slice(0, 10);
+/** Die sieben Tage der Woche, Montag zuerst. off: 0 = diese, 1 = nächste */
+export function weekOf(today, off = 0) { const n = dayNo(today), mo = n - (new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7 + off * 7; return Array.from({ length: 7 }, (_, i) => iso(mo + i)); }
+/** Was für die Woche noch einzukaufen ist: ab heute, mit Rezept, noch nicht auf dem Zettel. */
+export const toBuy = (plan, days, today) => plan.filter(p => p.g && !p.buy && p.day >= today && days.includes(p.day));
+/** Gerichte für die Auswahl: was am längsten nicht dran war, zuerst. */
+export function byLast(meals, plan) {
+  const last = {}; for (const p of plan) if (p.g && !(last[p.g] > p.day)) last[p.g] = p.day;
+  return meals.map(m => ({ m, last: last[m.id] || '' })).sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : a.m.name.localeCompare(b.m.name, 'de')));
 }
