@@ -1,0 +1,24 @@
+12-29 07:56:17.952   518   570 D PackageInstallerSession: Marking session 1002033273 as applied
+12-29 07:56:18.112   518  2211 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:56:18.122   518   547 I ActivityManager: Start proc 4590:de.schmetter.haushalt/u0a192 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:56:19.497   518   547 I ActivityManager: Start proc 4643:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:56:20.018   518   536 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +1s968ms
+12-29 07:56:40.746   518  2161 I ActivityManager: Killing 4590:de.schmetter.haushalt/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+12-29 07:56:40.785   518  2161 W ActivityManager: Exception when unbinding service de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0
+12-29 07:56:40.788   518  2161 W ActivityTaskManager: Force removing ActivityRecord{c2a5a8 u0 de.schmetter.haushalt/.MainActivity t8}: app died, no saved state
+12-29 07:57:20.074   518  2515 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:57:20.091   518   547 I ActivityManager: Start proc 5702:de.schmetter.haushalt/u0a192 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:57:20.617   518   547 I ActivityManager: Start proc 5730:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:57:20.992   518   536 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +903ms
+12-29 07:58:00.645   518   546 I ActivityManager: Force stopping de.schmetter.haushalt appid=10192 user=-1: installPackageLI
+12-29 07:58:00.646   518   546 I ActivityManager: Killing 5702:de.schmetter.haushalt/u0a192 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+12-29 07:58:00.649   518   546 W ActivityTaskManager: Force removing ActivityRecord{3a21a6b u0 de.schmetter.haushalt/.MainActivity t9 f}}: app died, no saved state
+12-29 07:58:00.702   518  1898 V ActivityManager: Got obituary of 5702:de.schmetter.haushalt
+12-29 07:58:01.801   518   570 I ActivityManager: Force stopping de.schmetter.haushalt appid=10192 user=0: pkg removed
+12-29 07:58:01.876   518   570 I ActivityManager: Force stopping de.schmetter.haushalt appid=10192 user=0: pkg removed
+12-29 07:58:02.062   518   570 D PackageInstallerSession: Marking session 1972930098 as applied
+12-29 07:58:02.064   518   589 W BroadcastLoopers: Found previously unknown looper Thread[PackageInstaller,5,main]
+12-29 07:58:02.070   518   547 I ActivityManager: Start proc 6075:de.schmetter.haushalt/u0a192 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:58:03.573   518  1946 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 07:58:04.145   518   547 I ActivityManager: Start proc 6173:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:58:04.491   518   536 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity for user 0: +924ms
