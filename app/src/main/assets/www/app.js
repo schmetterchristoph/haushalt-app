@@ -2,9 +2,9 @@ import * as C from './core.js';
 import * as Y from './sync.js';
 import { createTodo, picStore, cardVars, icon } from './todo.js';
 import { createBank } from './bank.js';
-import qrcode from './lib/qrcode.js';
+import * as K from './konto.js';
 
-const APP_REPO = 'schmetterchristoph/haushalt-app', DATA_REPO = 'schmetterchristoph/haushalt-daten';
+const APP_REPO = 'schmetterchristoph/haushalt-app';
 const N = window.Native || null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -21,6 +21,7 @@ const cat = c => C.CATS[c] || C.CATS.sonstiges;
 let S = { recs: {}, cfg: {} };
 try { const raw = N ? N.load() : localStorage.getItem('haushalt'); if (raw) S = { recs: {}, cfg: {}, ...JSON.parse(raw) }; }
 catch (e) { console.error(e); setTimeout(() => toast('Die gespeicherten Daten sind nicht lesbar. Es gibt eine Sicherungskopie auf dem Handy.')); }
+if (S.cfg.sync && !S.cfg.sync.konto) delete S.cfg.sync; // alter Abgleich über GitHub
 let live = [];
 const refresh = () => { live = Object.values(S.recs).filter(r => !r.d); };
 refresh();
@@ -121,7 +122,7 @@ function start() {
 <span class="strips" aria-hidden="true">${t.top.map(x => `<span style="${cardVars(x)}">${esc(x.title)}</span>`).join('') || '<span style="--c:#ff8fc0;--cl:#ffdceb;--p:60%"></span><span style="--c:#6dbbff;--cl:#d3eaff;--p:30%"></span>'}</span></button>
 <button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">Einnahmen und Ausgaben</span>
 <span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
-<div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="join">Mit anderem Handy verbinden</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
+<div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="login">Anmelden oder registrieren</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
 }
 // Nach einem Abgleich neu zeichnen, aber niemandem das Eingabefeld unter den Fingern wegziehen.
 let stale = false;
@@ -209,10 +210,10 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
   more() {
     const v = version(), imps = by('imp').sort((a, b) => a.date < b.date ? 1 : -1);
     const sy = S.cfg.sync
-      ? `<p class="soft">${syncErr ? esc(syncErr.message) : 'Beide Handys zeigen dieselben Daten. Alles wird verschlüsselt übertragen.'}</p><button class="btn" data-a="code">Weiteres Handy verbinden</button><button class="btn alt" data-a="syncnow">Jetzt abgleichen</button><button class="btn bad" data-a="unlink">Verbindung auf diesem Handy trennen</button>`
-      : '<p class="soft">Ein Handy richtet die Verbindung ein, das andere scannt den Code.</p><button class="btn" data-a="setup">Auf diesem Handy einrichten</button><button class="btn alt" data-a="join">Code vom anderen Handy scannen</button>';
+      ? `<p class="soft">${syncErr ? esc(syncErr.message) : `Angemeldet als ${esc(S.cfg.sync.mail)}. Alle Handys mit dieser Anmeldung zeigen dieselben Daten.`}</p>${syncErr?.code === 'anmeldung' ? '<button class="btn" data-a="login">Neu anmelden</button>' : ''}<button class="btn alt" data-a="syncnow">Jetzt abgleichen</button><button class="btn alt" data-a="newpin">PIN ändern</button><button class="btn bad" data-a="logout">Auf diesem Handy abmelden</button>`
+      : '<p class="soft">Mit Mail und PIN sind eure Daten gesichert und auf jedem Handy gleich.</p><button class="btn" data-a="login">Anmelden oder registrieren</button>';
     const learned = [...by('rule'), ...by('rulein')].sort((a, b) => (a.name || a.key).localeCompare(b.name || b.key, 'de'));
-    return updateBox() + `<section class="card"><h2>Gemeinsame Daten</h2>${sy}</section>
+    return updateBox() + `<section class="card"><h2>Anmeldung</h2>${sy}</section>
 ${bank.section(imps.some(i => i.id.startsWith('ib')))}
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
@@ -359,45 +360,25 @@ async function takeShared() {
   let j; while (N && (j = N.takeShared())) { const d = JSON.parse(j); await readFiles([new File([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], d.name)]); }
 }
 
-// ---------- Verbinden ----------
-const TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?name=Haushalt-App&description=Gemeinsame%20Daten&expires_in=none&contents=write`;
-function setup() {
-  sheet('Gemeinsame Daten einrichten', `<p>Das machst du einmal auf einem Handy. Du brauchst dein GitHub-Konto.</p><ol><li><button class="link" data-a="open" data-v="${TOKEN_URL}">GitHub öffnen</button> und anmelden.</li><li>Bei „Repository access“ <b>Only select repositories</b> wählen, dann <b>${DATA_REPO.split('/')[1]}</b>.</li><li>Unten auf <b>Generate token</b> tippen und den Schlüssel kopieren.</li><li>Hier einfügen.</li></ol>
-<label class="f">Schlüssel von GitHub<input id="tok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><button class="btn" data-a="dosetup">Verbinden</button>`);
+// ---------- Anmelden ----------
+const pinField = (id, label, auto) => `<label class="f">${label}<input id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="${auto}" placeholder="6 Ziffern"></label>`;
+let L = null; // eingegebene Mail und PIN, solange noch kein Konto besteht
+function login() {
+  L = null;
+  sheet('Anmelden', `<p>Beim ersten Mal legt die App euer Konto an. Auf jedem weiteren Handy nimmst du dieselbe Mail und PIN.</p>
+<label class="f">Mail-Adresse<input id="l-mail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(S.cfg.sync?.mail || '')}"></label>${pinField('l-pin', 'PIN', 'current-password')}<button class="btn" data-a="dologin">Weiter</button>`);
 }
-async function connect(cfg, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Verbinde …'; }
-  try {
-    await Y.testAccess(cfg);
-    await Y.sync(cfg, () => S.recs, m => { S.recs = m; persist(); });
-    S.cfg.sync = cfg; S.cfg.up = {}; persist(); syncErr = null; queueSync(); lastSync = Date.now(); return true;
-  } catch (e) {
-    console.error(e); toast(e.code === 'schluessel' ? 'Dort liegen schon gemeinsame Daten. Verbinde dieses Handy mit dem Code vom anderen Handy.' : e.message);
-    if (btn) { btn.disabled = false; btn.textContent = 'Verbinden'; } return false;
-  }
+// Übernimmt die Daten des Kontos und behält, was auf diesem Handy schon eingetragen ist.
+async function enter(cfg) {
+  await Y.sync(cfg, () => S.recs, m => { S.recs = m; persist(); });
+  S.cfg.sync = cfg; S.cfg.up = {}; persist(); syncErr = null; lastSync = Date.now(); queueSync();
+  L = null; area = 'start'; closeSheet();
 }
-function showCode() {
-  const code = Y.makeCode(S.cfg.sync), q = qrcode(0, 'L'); q.addData(code); q.make();
-  sheet('Weiteres Handy verbinden', `<p>Öffne auf dem anderen Handy die App, tippe unten auf „Mehr“, dann auf „Code vom anderen Handy scannen“.</p><div class="qr">${q.createSvgTag({ scalable: true, margin: 0 })}</div><p class="soft s">Der Code ist der Schlüssel zu euren Daten. Zeig ihn sonst niemandem und bewahr eine Kopie sicher auf, falls beide Handys verloren gehen.</p><button class="btn alt" data-a="sharecode">Code als Text teilen</button>`);
+async function work(b, fn) {
+  const t = b.textContent; b.disabled = true; b.textContent = 'Einen Moment …';
+  try { await fn(); } catch (e) { console.error(e); toast(e.code === 'netz' ? 'Keine Verbindung ins Internet.' : e.code ? e.message : 'Das hat nicht geklappt. Bitte versuch es noch einmal.'); }
+  if (b.isConnected) { b.disabled = false; b.textContent = t; }
 }
-async function join() {
-  let stop = false, stream;
-  sheet('Mit anderem Handy verbinden', `<p>Auf dem anderen Handy: Mehr, dann „Weiteres Handy verbinden“.</p><video id="cam" playsinline muted></video><label class="f">Oder Code einfügen<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="HH1.…"></label><button class="btn" data-a="dojoin">Verbinden</button>`, { close: () => { stop = true; stream?.getTracks().forEach(t => t.stop()); } });
-  const v = $('#cam');
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
-    if (stop) { stream.getTracks().forEach(t => t.stop()); return; }
-    v.srcObject = stream; await v.play();
-    const cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
-    while (!stop) {
-      await new Promise(r => setTimeout(r, 160)); if (stop || !v.videoWidth) continue;
-      const k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight)); cv.width = v.videoWidth * k; cv.height = v.videoHeight * k; g.drawImage(v, 0, 0, cv.width, cv.height);
-      const hit = window.jsQR(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height), c = hit && Y.readCode(hit.data);
-      if (c) { stop = true; await joined(c); return; }
-    }
-  } catch (e) { if (!stop) v.remove(); }
-}
-async function joined(c, btn) { if (await connect(c, btn)) { tab = 'home'; area = 'start'; closeSheet(); toast('Verbunden. Ihr seht jetzt dieselben Daten.'); } else if (!btn) closeSheet(); }
 
 // ---------- Aktionen ----------
 const A = {
@@ -424,12 +405,29 @@ const A = {
   undo: e => { const i = S.recs[e.id]; confirmSheet('Kontoauszug entfernen?', `Die Buchungen aus „${i.name}“ verschwinden auf beiden Handys. Übernommene Fixkosten bleiben.`, 'Entfernen', () => { del(i.id, ...by('tx').filter(t => t.imp === i.id).map(t => t.id)); if (i.id.startsWith('ib')) bank.drop(i.id); closeSheet(); }); },
   banklook: () => { if (waiting()) { R = bankReview(waiting()); drawReview(); } },
   forget: e => { const l = S.recs[e.id]; confirmSheet('Zuordnung vergessen?', 'Die App ordnet die Buchungen dieses Händlers dann wieder selbst zu.', 'Vergessen', () => { const ups = C.forget(live, l); del(l.id); if (ups.length) put(...ups); closeSheet(); }); },
-  setup, join, code: showCode, open: e => (N ? N.openUrl(e.v) : window.open(e.v)),
-  dosetup: async (e, b) => { const token = $('#tok').value.trim(); if (!/^(github_pat_|ghp_)\w+$/.test(token)) return toast('Das sieht nicht wie ein GitHub-Schlüssel aus.'); if (await connect({ repo: DATA_REPO, token, key: Y.newKey() }, b)) { closeSheet(); showCode(); } },
-  dojoin: (e, b) => { const c = Y.readCode($('#code').value); c ? joined(c, b) : toast('Dieser Code ist nicht vollständig.'); },
-  sharecode: () => { const c = Y.makeCode(S.cfg.sync); N ? N.share(c) : navigator.clipboard.writeText(c); },
+  login, open: e => (N ? N.openUrl(e.v) : window.open(e.v)),
+  dologin: (e, b) => {
+    const mail = K.cleanMail($('#l-mail').value), pin = $('#l-pin').value;
+    if (!K.mailOk(mail)) return toast('Bitte prüf die Mail-Adresse.'); if (!/^\d{6}$/.test(pin)) return toast('Die PIN braucht genau 6 Ziffern.');
+    return work(b, async () => {
+      const cfg = await K.login(mail, pin); if (!b.isConnected) return;
+      if (cfg) { await enter(cfg); return toast('Angemeldet. Deine Daten sind da.'); }
+      const p = K.pinProblem(pin); if (p) return toast(`Zu dieser Mail gibt es noch kein Konto. ${p}`);
+      L = { mail, pin };
+      sheet('Neues Konto anlegen', `<p>Zu <b>${esc(mail)}</b> gibt es noch kein Konto. Stimmt die Adresse, dann gib die PIN zur Sicherheit noch einmal ein.</p>${pinField('l-pin2', 'PIN wiederholen', 'new-password')}<p class="soft s">Merkt euch Mail und PIN gut. Eine vergessene PIN lässt sich nur auf einem Handy ändern, das noch angemeldet ist.</p><button class="btn" data-a="doregister">Konto anlegen</button><button class="btn alt" data-a="login">Zurück</button>`);
+    });
+  },
+  doregister: (e, b) => {
+    if (!L || $('#l-pin2').value !== L.pin) return toast('Die beiden PINs sind verschieden.');
+    return work(b, async () => { const cfg = await K.register(L.mail, L.pin); await enter(cfg); toast('Konto angelegt. Deine Daten sind jetzt gesichert.'); });
+  },
+  newpin: () => sheet('PIN ändern', `<p>Die neue PIN gilt ab der nächsten Anmeldung. Angemeldete Handys bleiben angemeldet.</p>${pinField('l-pin', 'Neue PIN', 'new-password')}${pinField('l-pin2', 'Neue PIN wiederholen', 'new-password')}<button class="btn" data-a="donewpin">PIN ändern</button>`),
+  donewpin: (e, b) => {
+    const pin = $('#l-pin').value, p = K.pinProblem(pin); if (p) return toast(p); if (pin !== $('#l-pin2').value) return toast('Die beiden PINs sind verschieden.');
+    return work(b, async () => { await K.changePin(S.cfg.sync, pin); closeSheet(); toast('Die neue PIN gilt.'); });
+  },
   syncnow: async () => { await doSync(); render(); toast(syncErr ? syncErr.message : 'Abgeglichen.'); },
-  unlink: () => confirmSheet('Verbindung trennen?', 'Die Daten bleiben auf diesem Handy, neue Einträge kommen aber nicht mehr beim anderen an.', 'Trennen', () => { delete S.cfg.sync; syncErr = null; persist(); closeSheet(); }),
+  logout: () => confirmSheet('Abmelden?', 'Die Daten bleiben auf diesem Handy und im Konto. Neue Einträge von hier kommen aber nicht mehr bei den anderen Handys an.', 'Abmelden', () => { K.logout(S.cfg.sync).catch(console.error); delete S.cfg.sync; syncErr = null; persist(); closeSheet(); }),
   backup: () => {
     const s = JSON.stringify({ haushalt: 1, recs: S.recs }), n = `haushalt-${today()}.json`, have = new Set(pics.list()), all = by('pic'), ids = all.map(p => p.id).filter(i => have.has(i));
     if (ids.length < all.length) toast(`${all.length - ids.length === 1 ? 'Ein Bild fehlt' : all.length - ids.length + ' Bilder fehlen'} in der Sicherung, weil dieses Handy es noch nicht geladen hat.`);

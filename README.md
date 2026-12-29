@@ -5,6 +5,7 @@ Android-App mit zwei Bereichen: einer gemeinsamen ToDo-Liste und den gemeinsamen
 - `app/src/main/assets/www`: Oberfläche und Logik. `core.js` liest Auszüge, erkennt Wiederkehrendes und rechnet.
 - `app/src/main/assets/www/todo.js`: ToDo-Liste. Aufgaben liegen im selben Bestand, Bilder als einzelne Dateien.
 - `app/src/main/assets/www/bank.js`: Umsätze über Enable Banking. Jeder Nutzer legt dort seinen eigenen Zugang an, der Schlüssel liegt nur auf dem Handy. Der Zweig `seite` (GitHub Pages) führt nach der Freigabe zurück zur App.
+- `app/src/main/assets/www/konto.js`: Anmeldung mit Mail und PIN und Ablage in Firestore. Die Regeln stehen in `firebase/firestore.rules` und werden von Hand in der Firebase Console veröffentlicht, geprüft mit `firebase/konto-test.mjs`.
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.
 
@@ -22,4 +23,4 @@ Google signiert die Play-Fassung mit einem eigenen Schlüssel. Ein Wechsel zwisc
 
 Der Signierschlüssel liegt nie in diesem öffentlichen Repository. Geht er verloren, lassen sich installierte Apps nicht mehr aktualisieren.
 
-Gemeinsame Daten liegen verschlüsselt (AES-256-GCM) in einem separaten privaten Repository. In diesem Repository stehen keine persönlichen Daten.
+Gemeinsame Daten liegen verschlüsselt (AES-256-GCM) bei Google Firebase, je Anmeldung getrennt. In diesem Repository stehen keine persönlichen Daten.

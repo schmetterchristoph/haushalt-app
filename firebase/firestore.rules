@@ -1,0 +1,48 @@
+rules_version = '2';
+// Anmeldung mit Mail und PIN ohne eigenen Server.
+// Ein Versuch zählt immer: Wer eine PIN prüfen will, muss sie zusammen mit dem erhöhten Zähler
+// ablegen (versuche/{uid}). Erst danach vergleicht die Regel sie mit dem Konto.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth != null; }
+    match /konten/{id} {
+      function konto() { return /databases/$(db)/documents/konten/$(id); }
+      function zaehler() { return /databases/$(db)/documents/konten/$(id)/zaehler/z; }
+      function drin() { return me() && exists(/databases/$(db)/documents/konten/$(id)/mitglieder/$(request.auth.uid)); }
+      function kontoOk() {
+        return request.resource.data.keys().hasOnly(['proof', 'vault'])
+          && request.resource.data.proof is bytes && request.resource.data.proof.size() == 32
+          && request.resource.data.vault is bytes && request.resource.data.vault.size() < 200;
+      }
+      allow get: if drin();
+      allow create: if me() && kontoOk() && !exists(zaehler()) && existsAfter(zaehler());
+      allow update: if drin() && kontoOk();
+
+      match /zaehler/z {
+        function ok() { return request.resource.data.keys().hasOnly(['n', 't', 'uid']) && request.resource.data.t == request.time && request.resource.data.uid == request.auth.uid; }
+        allow get: if me();
+        allow create: if me() && ok() && request.resource.data.n == 0 && !exists(konto()) && existsAfter(konto());
+        // Fünf Versuche frei, danach einer pro Stunde. Wer drin ist, darf zurücksetzen.
+        allow update: if me() && ok() && (
+          (request.resource.data.n == resource.data.n + 1 && (resource.data.n < 5 || request.time > resource.data.t + duration.value(1, 'h')))
+          || (request.resource.data.n == 0 && drin()));
+      }
+      match /versuche/{uid} {
+        allow create, update: if me() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['proof']) && request.resource.data.proof is bytes && request.resource.data.proof.size() == 32
+          && getAfter(zaehler()).data.uid == uid && getAfter(zaehler()).data.n == get(zaehler()).data.n + 1;
+      }
+      match /mitglieder/{uid} {
+        allow get: if me() && uid == request.auth.uid;
+        allow create: if me() && uid == request.auth.uid && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time && (
+          (!exists(konto()) && existsAfter(konto()))
+          || get(/databases/$(db)/documents/konten/$(id)/versuche/$(uid)).data.proof == get(konto()).data.proof);
+        allow delete: if me() && uid == request.auth.uid;
+      }
+      match /daten/{name} {
+        allow get: if drin();
+        allow create, update: if drin() && request.resource.data.keys().hasOnly(['b', 'n']) && request.resource.data.b is bytes;
+      }
+    }
+  }
+}
