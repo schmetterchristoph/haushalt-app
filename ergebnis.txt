@@ -1,0 +1,6 @@
+vorher versionName=1.0.1
+nach Erlaubnis und Zurück: versionName=1.0.1
+Dialog bestätigt
+nach Dialog: versionName=1.0.2
+vorne:     topResumedActivity=ActivityRecord{39d6eb u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallSuccess t9}
+Eintrag erhalten
