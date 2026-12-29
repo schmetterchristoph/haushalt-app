@@ -1,0 +1,25 @@
+12-29 07:54:15.002   484   539 D PackageInstallerSession: Marking session 1180328791 as applied
+12-29 07:54:15.106   484  2318 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:54:15.577   484   517 I ActivityManager: Start proc 4481:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+12-29 07:54:16.495   484   517 I ActivityManager: Start proc 4545:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:54:16.874  4546  4546 D nativeloader: Configuring classloader-namespace-shared for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=33, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+12-29 07:54:18.059   484   505 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +2s779ms
+12-29 07:55:17.990   484  1514 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:56:04.043   484  2324 I ActivityTaskManager: START u0 {act=android.intent.action.INSTALL_PACKAGE dat=content://de.schmetter.haushalt.files/... typ=application/vnd.android.package-archive flg=0x1 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart} from uid 10174
+12-29 07:56:04.159   484  2020 I ActivityTaskManager: START u0 {act=android.intent.action.INSTALL_PACKAGE dat=content://de.schmetter.haushalt.files/... typ=application/vnd.android.package-archive flg=0x2000001 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStaging (has extras)} from uid 10079
+12-29 07:56:04.798   484  2200 I ActivityTaskManager: START u0 {act=android.intent.action.INSTALL_PACKAGE dat=file:///... flg=0x10000 cmp=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (has extras)} from uid 10079
+12-29 07:56:04.994   484   503 D CoreBackPreview: Window{a4c9018 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b21a056, mPriority=0}
+12-29 07:56:05.173   484   505 I ActivityTaskManager: Displayed com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity: +1s123ms
+12-29 07:56:28.560   484  2020 D CoreBackPreview: Window{a4c9018 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity}: Setting back callback null
+12-29 07:56:28.578   484  2324 W InputManager-JNI: Input channel object 'a4c9018 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (client)' was disposed without first being removed with the input manager!
+12-29 07:56:28.762   484   516 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=-1: installPackageLI
+12-29 07:56:28.766   484   516 I ActivityManager: Killing 4481:de.schmetter.haushalt/u0a174 (adj 101): stop de.schmetter.haushalt due to installPackageLI
+12-29 07:56:28.806   484   516 W ActivityTaskManager: Force removing ActivityRecord{ff2864c u0 de.schmetter.haushalt/.MainActivity} t9 f}}: app died, no saved state
+12-29 07:56:29.075   484  2200 V ActivityManager: Got obituary of 4481:de.schmetter.haushalt
+12-29 07:56:29.590   484   539 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+12-29 07:56:29.653   484   539 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+12-29 07:56:29.875   484   539 D PackageInstallerSession: Marking session 757857671 as applied
+12-29 07:56:29.926   484   517 I ActivityManager: Start proc 7755:de.schmetter.haushalt/u0a174 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+12-29 07:56:38.511   484  2318 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+12-29 07:56:38.961   484   517 I ActivityManager: Start proc 7856:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 07:56:39.794   484   505 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s147ms
