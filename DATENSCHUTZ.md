@@ -8,7 +8,8 @@ Stand: 29. Dezember 2026
 - **Kamera:** Die App nutzt sie nur, um den QR-Code zum Verbinden eines zweiten Handys zu scannen. Dabei werden keine Bilder gespeichert oder übertragen. Fotos zu Aufgaben machst du mit der Kamera-App deines Handys.
 - **Bilder zu Aufgaben:** Die App bekommt nur die Bilder, die du auswählst oder aufnimmst. Sie speichert davon eine verkleinerte Kopie auf dem Handy und, wenn zwei Handys verbunden sind, verschlüsselt im privaten GitHub-Repository. Dort bleibt die verschlüsselte Kopie auch, wenn du das Bild in der App löschst, bis du sie im Repository entfernst.
 - **Erinnerungen:** Dein Handy zeigt sie selbst an. Dafür wird nichts übertragen.
-- **Internet:** Die App nutzt es für gemeinsame Daten und, wenn eingerichtet, für den Abruf von Bankumsätzen. Die Fassung von GitHub fragt dort außerdem nach neuen Versionen. Dabei sieht GitHub wie bei jedem Abruf die IP-Adresse.
+- **Einkaufszettel:** Für Preise und Artikel fragt die App bei ALDI SÜD nach den Artikelnamen, die du eintippst oder auf dem Zettel hast. ALDI SÜD sieht dabei diese Suchwörter und die IP-Adresse, aber keine Namen, Mengen oder andere Einträge. Von anderen Kunden gemeldete Preise lädt sie als fertige Liste von GitHub, ohne etwas über deinen Zettel zu senden. Was du kaufst und bezahlst, wertet die App nur auf dem Handy aus.
+- **Internet:** Die App nutzt es für gemeinsame Daten, für Preise und, wenn eingerichtet, für den Abruf von Bankumsätzen. Die Fassung von GitHub fragt dort außerdem nach neuen Versionen. Dabei sieht GitHub wie bei jedem Abruf die IP-Adresse.
 - **Keine Werbung, keine Statistik, keine Weitergabe an Dritte.**
 - **Löschen:** Beim Deinstallieren der App werden die Daten auf dem Handy gelöscht. Gemeinsame Daten löschst du in deinem GitHub-Repository, gespeicherte Sicherungsdateien dort, wo du sie abgelegt hast.
 
