@@ -29,7 +29,7 @@ tap "[^\"]*shutter[^\"]*|(?i)take photo|(?i)shutter" 3 || adb shell input keyeve
 tap "[^\"]*done_button|(?i)done|(?i)ok" 3; sleep 6; shot 9-eingefuegt; say "Bilder nach Kamera: $(pics)"
 adb push "$O/1-start.png" /sdcard/Pictures/a.png >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/a.png >/dev/null; sleep 3
 tap "Galerie"; sleep 5; shot 10-auswahl
-tap "(?i)(photo taken[^\"]*|[^\"]*icon_thumbnail|a.png)" 3; sleep 1; shot 11-gewaehlt; tap "(?i)(add|done|select|open|hinzufügen)[^\"]*" 2; sleep 7; shot 12-eingefuegt; say "Bilder nach Galerie: $(pics)"
+tap "(?i)(photo taken[^\"]*|[^\"]*icon_thumbnail|a.png)" 3; sleep 1; shot 11-gewaehlt; tap "(?i)(add|done|open|hinzufügen)[^\"]*" 2; sleep 7; shot 12-eingefuegt; say "Bilder nach Galerie: $(pics)"
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; tap "ToDo"; sleep 2; shot 13-neustart
 ui | grep -q Regal && say "Aufgabe erhalten" || say "AUFGABE FEHLT"
 adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|chromium.*CONSOLE|Fatal signal|(ActivityManager|WindowManager).*(haushalt|ANR)' | tail -150 > "$O/log.txt"

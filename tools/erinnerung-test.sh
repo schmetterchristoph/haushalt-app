@@ -31,7 +31,7 @@ adb shell dumpsys alarm | grep -A3 "$P" | grep -E 'RTC_WAKEUP|origWhen|type=' | 
 # Bild direkt aus der Galerie, danach Sicherung
 adb exec-out screencap -p > "$O/a.png"; adb push "$O/a.png" /sdcard/Pictures/a.png >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/a.png >/dev/null; sleep 3
 adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 1
-tap "Galerie" 2 805 2004; sleep 5; tap "(?i)(photo taken[^\"]*|[^\"]*icon_thumbnail|a.png|[^\"]*:id/thumbnail)" 3; tap "(?i)(add|done|select|open)[^\"]*" 2; sleep 6; shot 5-bild; say "Bilder: $(pics)"
+tap "Galerie" 2 805 2004; sleep 5; tap "(?i)(photo taken[^\"]*|[^\"]*icon_thumbnail|a.png|[^\"]*:id/thumbnail)" 3; tap "(?i)(add|done|open)[^\"]*" 2; sleep 6; shot 5-bild; say "Bilder: $(pics)"
 # Mit beendeter App auf morgen, 9:05 Uhr vorstellen
 adb shell input keyevent 3; sleep 2; adb shell am kill $P; sleep 1; say "Prozess: [$(adb shell pidof $P)]"
 adb shell settings put global auto_time 0; t=$(( $(date -u -d "$(adb shell date -u +%F | tr -d '\r') +1 day 09:05" +%s) )); adb shell cmd alarm set-time ${t}000; sleep 15; say "Uhr: $(adb shell date | tr -d '\r')"
