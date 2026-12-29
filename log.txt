@@ -1,0 +1,7 @@
+12-29 07:53:53.921  5959  6291 E Haushalt: Oberfläche laden
+12-29 07:53:53.921  5959  6291 E Haushalt: java.io.IOException: Signatur
+12-29 07:53:53.921  5959  6291 E Haushalt: 	at de.schmetter.haushalt.WebUpdate.install(WebUpdate.java:60)
+12-29 07:53:53.921  5959  6291 E Haushalt: 	at de.schmetter.haushalt.Updater.lambda$startWeb$0(Updater.java:77)
+12-29 07:53:53.921  5959  6291 E Haushalt: 	at de.schmetter.haushalt.Updater.$r8$lambda$iIBBAwMfNFTdlx1bKKFcBuPk3aA(Unknown Source:0)
+12-29 07:53:53.921  5959  6291 E Haushalt: 	at de.schmetter.haushalt.Updater$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-29 07:53:53.921  5959  6291 E Haushalt: 	at java.lang.Thread.run(Thread.java:1012)
