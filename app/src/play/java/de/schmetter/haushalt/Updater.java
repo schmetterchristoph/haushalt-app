@@ -2,6 +2,8 @@ package de.schmetter.haushalt;
 
 import android.app.Activity;
 
+import java.io.File;
+
 /** Play-Store-Fassung: Updates kommen von Google Play, die App lädt selbst nichts nach. */
 class Updater {
     static final boolean ENABLED = false;
@@ -18,5 +20,23 @@ class Updater {
     }
 
     void onPermissionResult() {
+    }
+
+    int webNr() {
+        return 0;
+    }
+
+    File webDir() {
+        return null;
+    }
+
+    void dropWeb() {
+    }
+
+    String shell() {
+        return "";
+    }
+
+    void startWeb(String url, String signature) {
     }
 }

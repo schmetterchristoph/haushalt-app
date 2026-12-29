@@ -3,6 +3,7 @@ import * as Y from './sync.js';
 import { createTodo, picStore, cardVars, icon } from './todo.js';
 import { createBank } from './bank.js';
 import * as K from './konto.js';
+import { createShop } from './einkauf.js';
 
 const APP_REPO = 'schmetterchristoph/haushalt-app';
 const N = window.Native || null;
@@ -33,7 +34,7 @@ const by = k => live.filter(r => r.k === k);
 const opts = () => ({ cash: S.cfg.cash !== false });
 
 const pics = picStore(N);
-let todo, bank;
+let todo, bank, shop;
 
 // ---------- Abgleich ----------
 let syncing = null, again = false, syncT, syncErr = null, lastSync = 0;
@@ -50,7 +51,7 @@ async function doSync() {
   await syncing; syncing = null; drawTop();
   if (again) { again = false; queueSync(); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); bank.run(); if (area === 'todo') soft(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); bank.run(); if (area === 'todo' || area === 'kauf') soft(); } });
 setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 
 // Fehlende Bilder holen, neue hochladen. Klappt etwas nicht, geht es beim nächsten Abgleich weiter.
@@ -82,15 +83,19 @@ async function checkUpdate(loud) {
     if (upd) soft();
   } catch (e) { if (loud) toast('Update-Prüfung nicht möglich. Bist du online?'); }
 }
+// Passt die Android-Hülle, reicht die neue Oberfläche. Sonst kommt eine APK, und dabei fragt Play Protect nach.
+const webOnly = () => !!(N?.shell && upd?.web && upd.shell && upd.shell === N.shell());
 const version = () => (N ? { code: N.versionCode(), name: N.versionName() } : { code: 1, name: '1.0.1' });
 function greetUpdate() {
   const now = version(), before = +localStorage.getItem('version') || now.code;
   localStorage.setItem('version', now.code);
+  if (now.code > before) localStorage.removeItem('updmsg');
   if (now.code > before) toast(`Aktualisiert auf Version ${now.name}.`);
 }
 window.onNative = (type, d) => {
   if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((area === 'start' || (area === 'haus' && (tab === 'home' || tab === 'more'))) && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
+  if (type === 'web') shop.answer(d);
   if (type === 'http') bank.http(d);
   if (type === 'bank') bank.back();
   if (type === 'photo') todo.takePhotos();
@@ -98,7 +103,7 @@ window.onNative = (type, d) => {
   if (type === 'notify') soft();
   if (type === 'toast') toast(d);
 };
-const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
+const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : webOnly() ? 'Dauert nur ein paar Sekunden, die App bleibt offen.' : 'Eure Daten bleiben erhalten. Fragt Google Play Protect nach, tippe auf „App scannen“ und danach auf „Installieren“.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
 
 // ---------- Grundgerüst ----------
 let area = 'start', tab = 'home', month = today().slice(0, 7), pickM = 0, heroV = 'mon', heroM = '';
@@ -113,13 +118,15 @@ function drawTop() {
   if (S.cfg.sync) s = syncErr && syncErr.code !== 'netz' ? '<button class="sync err" data-a="go" data-v="more">Abgleich prüfen</button>' : `<span class="sync">${syncErr ? 'Offline' : lastSync ? 'Abgeglichen' : 'Gleicht ab …'}</span>`;
   if (area === 'todo' && S.cfg.sync && !syncErr && picWait) s = `<span class="sync">${picWait === 1 ? '1 Bild wird' : picWait + ' Bilder werden'} übertragen</span>`;
   $('#top').innerHTML = area === 'start' ? `<h1>${dFmt(today(), { weekday: 'long', day: 'numeric', month: 'long' })}</h1>${s}`
-    : `<div class="ttl"><button class="hm" data-a="${area === 'todo' && todo.detailOpen() ? 'tback' : 'start'}" aria-label="${area === 'todo' && todo.detailOpen() ? 'Zur Liste' : 'Zum Startbildschirm'}">${icon('back')}</button><h1>${area === 'todo' ? todo.title() : TITLE[tab]}</h1></div>${s}`;
+    : `<div class="ttl"><button class="hm" data-a="${area === 'todo' && todo.detailOpen() ? 'tback' : area === 'kauf' && shop.detailOpen() ? 'kback' : 'start'}" aria-label="${(area === 'todo' && todo.detailOpen()) || (area === 'kauf' && shop.detailOpen()) ? 'Zur Liste' : 'Zum Startbildschirm'}">${icon('back')}</button><h1>${area === 'todo' ? todo.title() : area === 'kauf' ? shop.title() : TITLE[tab]}</h1></div>${s}`;
 }
 // Startbildschirm: beide Bereiche mit dem, was gerade ansteht.
 function start() {
-  const t = todo.preview(), money = live.some(r => ['fix', 'exp', 'tx'].includes(r.k)), tot = money && C.totals(live, today(), { ...opts(), off: offCats() }), fc = money ? C.forecast(live, today()) : [], max = Math.max(...fc.map(f => f.base + f.extra), 1);
+  const k = shop.preview(), t = todo.preview(), money = live.some(r => ['fix', 'exp', 'tx'].includes(r.k)), tot = money && C.totals(live, today(), { ...opts(), off: offCats() }), fc = money ? C.forecast(live, today()) : [], max = Math.max(...fc.map(f => f.base + f.extra), 1);
   return `${updateBox()}<button class="tile t1" data-a="todo" aria-label="ToDo" aria-describedby="d1"><span class="nm">ToDo</span><span id="d1" class="sub">${t.n ? `${t.n} ${t.n === 1 ? 'Aufgabe' : 'Aufgaben'} offen${t.late ? `, ${t.late} überfällig` : ''}` : by('todo').length ? 'Alles erledigt' : 'Aufgaben für euch beide'}</span>
 <span class="strips" aria-hidden="true">${t.top.map(x => `<span style="${cardVars(x)}">${esc(x.title)}</span>`).join('') || '<span style="--c:#ff8fc0;--cl:#ffdceb;--p:60%"></span><span style="--c:#6dbbff;--cl:#d3eaff;--p:30%"></span>'}</span></button>
+<button class="tile t3" data-a="kauf" aria-label="Einkaufszettel" aria-describedby="d3"><span class="nm">Einkaufszettel</span><span id="d3" class="sub">${k.n ? `${k.n} Artikel offen` : k.any ? 'Alles im Wagen' : 'Liste, Gerichte und Preise'}</span>
+<span class="slip" aria-hidden="true">${(k.top.length ? k.top : ['', '', '']).map(n => `<i>${esc(n)}</i>`).join('')}</span></button>
 <button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">Einnahmen und Ausgaben</span>
 <span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
 <div class="sfoot">${S.cfg.sync ? '' : '<button class="link" data-a="login">Anmelden oder registrieren</button>'}<button class="link" data-a="go" data-v="more">Einstellungen</button></div>`;
@@ -132,6 +139,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (stale && !bus
 function render() {
   stale = false; document.body.dataset.area = area; drawTop();
   if (area === 'todo') return todo.draw();
+  if (area === 'kauf') return shop.draw();
   if (area === 'start') { $('#nav').innerHTML = ''; $('#view').innerHTML = start(); return; }
   const b = (t, l) => `<button data-a="go" data-v="${t}" class="${tab === t ? 'on' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${svg(t)}${l}</button>`;
   $('#nav').innerHTML = b('home', 'Übersicht') + b('fix', 'Fixkosten') + `<button class="add" data-a="add" aria-label="Neuer Eintrag">${svg('add')}</button>` + b('list', 'Buchungen') + b('more', 'Mehr');
@@ -234,7 +242,7 @@ function sheet(title, html, { full, close } = {}) {
 function closeSheet() { if (onClose) onClose(); onClose = null; R = null; $('#layer').innerHTML = ''; render(); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3800); }
 const confirmSheet = (title, text, btn, fn, no = 'Abbrechen') => { sheet(title, `<p>${esc(text)}</p><button class="btn" data-a="yes">${esc(btn)}</button><button class="btn alt" data-a="close">${esc(no)}</button>`); A.yes = fn; };
-window.appBack = () => { if ($('#layer').firstChild) { closeSheet(); return true; } if (area === 'todo' && todo.back()) return true;
+window.appBack = () => { if ($('#layer').firstChild) { closeSheet(); return true; } if (area === 'todo' && todo.back()) return true; if (area === 'kauf' && shop.back()) return true;
   if (area === 'haus' && tab !== 'home') { tab = 'home'; render(); return true; } if (area !== 'start') { A.start(); return true; } return false; };
 
 // ---------- Eintragen ----------
@@ -382,7 +390,7 @@ async function work(b, fn) {
 
 // ---------- Aktionen ----------
 const A = {
-  start: () => { todo.flush(); area = 'start'; render(); $('#view').scrollTop = 0; }, haus: () => { area = 'haus'; tab = 'home'; render(); $('#view').scrollTop = 0; },
+  start: () => { todo.flush(); shop.flush(); area = 'start'; render(); $('#view').scrollTop = 0; }, haus: () => { area = 'haus'; tab = 'home'; render(); $('#view').scrollTop = 0; },
   go: e => { area = 'haus'; tab = e.v; render(); $('#view').scrollTop = 0; }, add: () => openEntry(), close: closeSheet,
   edit: e => { const r = S.recs[e.id]; if (r && !r.d) openEntry(r); },
   dir: e => { readEntry(); E.dir = e.v; drawEntry(); }, iv: e => { readEntry(); E.iv = e.v === '' || e.v === 'w' ? e.v : +e.v; drawEntry(); }, ivmore: () => { readEntry(); E.more = true; drawEntry(); },
@@ -443,11 +451,12 @@ const A = {
     } catch (e) { console.error(e); toast(e.teil ? 'Die Sicherung ist unvollständig. Einträge sind geladen, einige Bilder fehlen.' : 'Das ist keine Sicherung dieser App.'); }
     queueSync(); render();
   }),
-  chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
+  chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (webOnly()) N.updateWeb(upd.web, upd.sig); else if (N) N.update(upd.url); else window.open(upd.url); },
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
-bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, chooseFile, today, dShort, soft, deliver });
-Object.assign(A, todo.actions, bank.actions);
+bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver });
+shop = createShop({ $, esc, S: () => S, N, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, soft, eur, dShort, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
+Object.assign(A, todo.actions, bank.actions, shop.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();
   const b = ev.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]({ v: b.dataset.v, id: b.dataset.id }, b);

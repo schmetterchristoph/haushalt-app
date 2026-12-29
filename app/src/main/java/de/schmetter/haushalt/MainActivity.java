@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private String exportText, exportPics, photoFor, openTodo, bankReturn;
     private File pics, shots, taken;
     private Updater updater;
+    private int webNr;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
 
     @Override
@@ -99,7 +100,10 @@ public class MainActivity extends Activity {
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Bridge(), "Native");
 
-        WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+        webNr = updater.webNr();
+        WebViewAssetLoader.Builder paths = new WebViewAssetLoader.Builder();
+        if (webNr > 0) paths.addPathHandler("/assets/www/", new WebViewAssetLoader.InternalStoragePathHandler(this, updater.webDir()));
+        WebViewAssetLoader loader = paths.addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .addPathHandler("/pics/", new WebViewAssetLoader.InternalStoragePathHandler(this, pics)).build();
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -112,6 +116,19 @@ public class MainActivity extends Activity {
                 if (HOST.equals(r.getUrl().getHost())) return false;
                 open(r.getUrl());
                 return true;
+            }
+
+            // Startet eine nachgeladene Oberfläche nicht, gilt wieder die aus der APK.
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (webNr > 0) v.postDelayed(() -> {
+                    if (v == web && !isDestroyed()) v.evaluateJavascript("!!window.appReady", r -> {
+                        if ("true".equals(r) || isDestroyed()) return;
+                        Log.e("Haushalt", "Oberfläche " + webNr + " startet nicht");
+                        updater.dropWeb();
+                        reloadUi();
+                    });
+                }, 8000);
             }
 
             // Ohne das beendet Android die ganze App, wenn der WebView-Prozess stirbt. Gespeichert ist da schon alles.
@@ -409,6 +426,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Lädt öffentliche Preisangaben. Aus der WebView geht das nicht, weil der Händler dort keine Antworten freigibt. */
+    private static JSONObject webGet(String url) throws Exception {
+        URL u = new URL(url);
+        if (!"https".equals(u.getProtocol()) || !"asl.api.aldi-sued.de".equals(u.getHost()) || u.getPort() != -1 || u.getUserInfo() != null) throw new IOException("Adresse nicht erlaubt");
+        HttpURLConnection c = (HttpURLConnection) u.openConnection();
+        try {
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(15_000);
+            c.setReadTimeout(15_000);
+            c.setRequestProperty("Accept", "application/json");
+            int status = c.getResponseCode();
+            try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
+                return new JSONObject().put("status", status).put("body", in == null ? "" : new String(readAll(in, 3_000_000), StandardCharsets.UTF_8));
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
     private void readShared(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -456,9 +492,15 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> web.evaluateJavascript("window.onNative&&window.onNative('" + type + "'," + d + ")", null));
     }
 
+    private void reloadUi() {
+        web.clearCache(true);
+        recreate();
+    }
+
     private void updateEvent(String state, int pct, String msg) {
         try {
-            js("update", new JSONObject().put("state", state).put("pct", pct).put("msg", msg));
+            if ("web".equals(state)) runOnUiThread(this::reloadUi);
+            else js("update", new JSONObject().put("state", state).put("pct", pct).put("msg", msg));
         } catch (Exception ignored) {
         }
     }
@@ -497,6 +539,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public int versionCode() {
+            if (webNr > 0) return webNr;
             try {
                 PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
                 return Build.VERSION.SDK_INT >= 28 ? (int) p.getLongVersionCode() : p.versionCode;
@@ -507,6 +550,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionName() {
+            if (webNr > 0) return "1.0." + webNr;
             try {
                 return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             } catch (PackageManager.NameNotFoundException e) {
@@ -616,6 +660,24 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Antwort kommt als Ereignis „web“ mit id, status (0 = nicht erreichbar) und body. */
+        @JavascriptInterface
+        public void web(String id, String url) {
+            new Thread(() -> {
+                JSONObject r;
+                try {
+                    try {
+                        r = webGet(url);
+                    } catch (Exception e) {
+                        Log.w("Haushalt", "Preisabfrage", e);
+                        r = new JSONObject().put("status", 0).put("body", "");
+                    }
+                    js("web", r.put("id", id));
+                } catch (Exception ignored) {
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public String takeShared() {
             synchronized (shared) {
@@ -652,6 +714,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void update(String url) {
             updater.start(url);
+        }
+
+        /** Neue Oberfläche ohne neue APK, nur wenn shell() zum Update passt. */
+        @JavascriptInterface
+        public void updateWeb(String url, String signature) {
+            updater.startWeb(url, signature);
+        }
+
+        @JavascriptInterface
+        public String shell() {
+            return updater.shell();
         }
 
         /** Im Play Store kommen Updates von Google, dort zeigt die App keine eigenen an. */

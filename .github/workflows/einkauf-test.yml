@@ -1,0 +1,49 @@
+name: Einkaufszettel im Emulator testen
+# Baut die App mit einem Wegwerf-Schlüssel und prüft den Einkaufszettel mit echter Preisabfrage. Start: Push auf den Zweig "einkauf-test".
+on:
+  push:
+    branches: [einkauf-test]
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          keytool -genkeypair -keystore k.jks -storepass testtest -alias t -keyalg RSA -keysize 2048 -validity 100 -dname CN=Test
+          ./gradlew --no-daemon lintGithubRelease lintPlayRelease assembleGithubRelease
+          mkdir out; $(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)/apksigner sign --ks k.jks --ks-pass pass:testtest --out out/app.apk app/build/outputs/apk/github/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/app.apk }
+  test:
+    needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { api: [33, 35], test: [einkauf] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: bash tools/${{ matrix.test }}-test.sh out
+      - name: Ergebnis im Zweig "<test>-bilder-<api>" ablegen
+        if: always()
+        run: |
+          cd out && rm -f *.apk && git init -q -b "${{ matrix.test }}-bilder-${{ matrix.api }}" && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Bilder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${{ matrix.test }}-bilder-${{ matrix.api }}"

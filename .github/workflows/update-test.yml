@@ -16,11 +16,28 @@ jobs:
       - run: |
           sed -i 's#/apk/`#/update-quelle/`#' app/src/main/assets/www/sync.js && grep -q update-quelle app/src/main/assets/www/sync.js
           keytool -genkeypair -keystore k.jks -storepass testtest -alias t -keyalg RSA -keysize 2048 -validity 100 -dname CN=Test
+          export HUELLE=test
           mkdir -p out quelle; B=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)
           for n in 1 2; do
             BUILD_NUMBER=$n ./gradlew --no-daemon assembleGithubRelease
             $B/apksigner sign --ks k.jks --ks-pass pass:testtest --out out/$n.apk app/build/outputs/apk/github/release/*.apk
           done
+          # Oberfläche ohne neue APK: gut (web), falsch signiert (falsch), startet nicht (kaputt)
+          openssl pkcs12 -in k.jks -passin pass:testtest -nodes -nocerts -out k.pem; openssl genrsa -out fremd.pem 2048
+          for m in web falsch kaputt; do
+            cp -r app/src/main/assets/www w-$m; echo '{"nr": 3, "huelle": "test"}' > w-$m/web.json; mkdir -p quelle/$m
+            [ $m = kaputt ] && echo 'throw new Error("kaputt");' > w-$m/app.js
+            (cd w-$m && zip -qr ../quelle/$m/web.zip .)
+            K=k.pem; [ $m = falsch ] && K=fremd.pem
+            S=$(openssl dgst -sha256 -sign $K quelle/$m/web.zip | base64 -w0)
+            echo "{\"code\": 3, \"name\": \"1.0.3\", \"file\": \"fehlt.apk\", \"notes\": \"Test\", \"huelle\": \"test\", \"web\": \"web.zip\", \"websig\": \"$S\"}" > quelle/$m/version.json
+          done
+          for m in web falsch kaputt; do
+            sed -i -E "s#/update-quelle/([a-z]+/)?\`#/update-quelle/$m/\`#" app/src/main/assets/www/sync.js; grep -q "update-quelle/$m/" app/src/main/assets/www/sync.js
+            BUILD_NUMBER=1 ./gradlew --no-daemon assembleGithubRelease
+            $B/apksigner sign --ks k.jks --ks-pass pass:testtest --out out/$m.apk app/build/outputs/apk/github/release/*.apk
+          done
+          sed -i -E "s#/update-quelle/[a-z]+/\`#/update-quelle/\`#" app/src/main/assets/www/sync.js
           # Dritte Fassung: alte App, die wie vor Android 12 nachfragt
           sed -i '/setRequireUserAction/d' app/src/github/java/de/schmetter/haushalt/Updater.java
           BUILD_NUMBER=1 ./gradlew --no-daemon assembleGithubRelease
@@ -36,14 +53,14 @@ jobs:
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Testquelle"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" update-quelle
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: "out/1.apk\nout/dialog.apk\nout/abbruch.apk" }
+        with: { name: apk, path: "out/1.apk\nout/dialog.apk\nout/abbruch.apk\nout/web.apk\nout/falsch.apk\nout/kaputt.apk" }
   test:
     needs: bauen
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { api: [33, 34, 35, 36], alt: ['1', dialog, abbruch] }
+      matrix: { api: [33, 34, 35, 36, '37.0'], alt: ['1', dialog, abbruch, web, falsch, kaputt] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
