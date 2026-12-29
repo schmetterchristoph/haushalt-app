@@ -1,0 +1,15 @@
+nicht gefunden: (?i)allow
+    RTC_WAKEUP #47: Alarm{5a050b4 type 0 origWhen 1798621200000 whenElapsed 101771722 de.schmetter.haushalt}
+      type=RTC_WAKEUP origWhen=2026-12-30 09:00:00.000 window=+10m0s0ms repeatInterval=0 count=0 flags=0x0
+    RTC_WAKEUP #48: Alarm{4856723 type 0 origWhen 1798621200000 whenElapsed 101771722 de.schmetter.haushalt}
+blind getippt: Galerie
+nicht gefunden: (?i)(add|done|select|open)[^"]*
+Bilder: 1
+Prozess: []
+Uhr: Wed Dec 30 09:05:15 UTC 2026
+                android.text=String (Heute fällig)
+                android.title=String (Regal)
+ANTIPPEN ÖFFNET NICHT
+Datei: /sdcard/Download/haushalt-2026-12-30.json
+Sicherung: 4 Einträge, ['ffd8ff']
+Bilder nach Laden: 1
