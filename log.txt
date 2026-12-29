@@ -1,0 +1,3 @@
+12-29 08:10:16.816  4843  4843 I chromium: [INFO:CONSOLE(10)] "Uncaught SyntaxError: Unexpected token ?", source: https://appassets.androidplatform.net/assets/www/app.js (10)
+12-29 08:11:28.332  7000  7000 I chromium: [INFO:CONSOLE(10)] "Uncaught SyntaxError: Unexpected token ?", source: https://appassets.androidplatform.net/assets/www/app.js (10)
+12-29 08:11:55.837  7268  7268 I chromium: [INFO:CONSOLE(10)] "Uncaught SyntaxError: Unexpected token ?", source: https://appassets.androidplatform.net/assets/www/app.js (10)
