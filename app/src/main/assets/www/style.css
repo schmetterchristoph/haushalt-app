@@ -129,3 +129,7 @@ ol{padding-left:22px;margin:0 0 14px}li{margin-bottom:8px}
 .burst .ck i,.thero.burst .fin{animation:tick .55s cubic-bezier(.2,1.6,.4,1)}@keyframes tick{0%{transform:scale(.3) rotate(-40deg)}60%{transform:scale(1.25)}}
 .burst::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffffb3 50%,transparent 70%);animation:shine .8s ease-out forwards;pointer-events:none}@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.tile,.todo.new,.burst .ck i,.thero.burst .fin{animation:none}.burst::after{display:none}.todo::before,.thero::before{transition:none}}
+.sub{display:flex;align-items:center;border-top:1px solid var(--line)}h2+.sub{border-top:0}.sub input{flex:1;min-width:0;min-height:50px;border:0;background:none;padding:0 4px;font-weight:550;text-overflow:ellipsis}.sub input::placeholder{color:var(--soft);opacity:1}
+.sc{flex:none;width:46px;height:50px;display:grid;place-items:center;margin-left:-8px}.sc i{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center}.sc i .i{opacity:0;stroke-width:3.4;width:16px;height:16px}.sub.on .sc i{background:var(--ink);color:var(--bg)}.sub.on .sc i .i{opacity:1}.sub.on input{text-decoration:line-through;color:var(--soft)}
+.sx{flex:none;width:44px;height:50px;margin-right:-10px;display:grid;place-items:center;color:var(--soft)}
+.rh{margin:18px 0 0}.rn{margin:10px 0 8px}

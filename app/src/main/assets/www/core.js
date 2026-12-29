@@ -638,7 +638,7 @@ export function merge(a, b) {
 
 // ---------- Aufgaben ----------
 // Jedes Feld merkt sich in f seine letzte Änderung: Hakt einer ab, während der andere die Notiz schreibt, bleibt beides erhalten.
-const TODO_FIELDS = ['title', 'text', 'color', 'prio', 'due', 'p', 'q'];
+const TODO_FIELDS = ['title', 'text', 'color', 'prio', 'due', 'p', 'q', 'rem', 'remd'];
 export function editTodo(t, patch, now) {
   const f = { ...t.f }; for (const k of Object.keys(patch)) f[k] = Math.max(now, (f[k] || 0) + 1);
   return { ...t, ...patch, f };
@@ -657,6 +657,17 @@ export function dueText(due, today) {
   const text = n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Seit gestern fällig' : n < 0 ? `Seit ${-n} Tagen fällig` : n < 7 ? d.toLocaleDateString('de-DE', { weekday: 'long' }) : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', ...(due.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
   return { text, late: n < 0 };
 }
+// Erinnerung zum Wunschdatum: rem ist die Uhrzeit ('' = keine, ohne Angabe 9 Uhr), remd = 1 erinnert am Tag vorher.
+export const remTime = t => t.rem ?? '09:00';
+export function remindAt(t) {
+  if (!t.due || !/^\d\d:\d\d$/.test(remTime(t)) || +t.p >= 100) return null;
+  const d = new Date(t.due + 'T' + remTime(t) + ':00'); if (t.remd) d.setDate(d.getDate() - 1);
+  return d.getTime() || null;
+}
+// Abhaken eines Unterpunkts zieht den Fortschritt höchstens hoch, Zurücknehmen höchstens herunter. 100 % gibt es nur über die Nachfrage.
+export function subProgress(p, done, all, ticked) {
+  const c = Math.min(90, Math.round(done / all * 10) * 10); return ticked ? Math.max(p, c) : Math.min(p, c);
+}
 // Priorität 1 ist am wichtigsten. Erledigtes bleibt an seinem Platz.
 export function sortTodos(l, by) {
   const pr = t => +t.prio || 5, du = t => t.due || '9999', cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), neu = (a, b) => b.at - a.at || cmp(a.id, b.id);
@@ -665,4 +676,26 @@ export function sortTodos(l, by) {
 export function sameRecords(a, b) {
   const ka = Object.keys(a), kb = Object.keys(b);
   return ka.length === kb.length && ka.every(k => b[k] && a[k].u === b[k].u && !!a[k].d === !!b[k].d);
+}
+
+// ---------- Sicherung ----------
+// Erst die Einträge, dann je Zeile ein Bild. Ältere Sicherungen sind eine einzige Zeile ohne Bilder.
+export async function readBackup(stream, onRecs, onPic) {
+  const rd = stream.pipeThrough(new TextDecoderStream()).getReader(); let parts = [], first = true, end = false;
+  const line = l => {
+    if (first) {
+      const j = JSON.parse(l.endsWith('"pics":{') ? l + '}}' : l); if (!j.haushalt || !j.recs || typeof j.recs !== 'object') throw new Error('keine Sicherung');
+      end = !l.endsWith('"pics":{'); onRecs(j.recs); first = false; return;
+    }
+    if (l === '}}') { end = true; return; }
+    const m = /^"([a-z0-9]{1,40})":"([A-Za-z0-9+/=]+)",?$/.exec(l); if (m) onPic(m[1], m[2]);
+  };
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    const seg = value.split('\n'); parts.push(seg[0]);
+    for (const s of seg.slice(1)) { line(parts.join('')); parts = [s]; }
+  }
+  if (parts.join('')) line(parts.join(''));
+  if (first) throw new Error('leer');
+  if (!end) throw Object.assign(new Error('unvollständig'), { teil: true });
 }

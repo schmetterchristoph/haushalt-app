@@ -133,3 +133,18 @@ test('Aufgaben: Reihenfolge und Wunschdatum', () => {
   assert.deepEqual([ids('prio'), ids('due'), ids('neu')], ['bca', 'cba', 'cba']);
   assert.equal(C.dueText('2026-03-30', '2026-03-28').late, false); assert.equal(C.dueText('2026-03-29', '2026-03-28').text, 'Morgen'); assert.deepEqual(C.dueText('2026-03-25', '2026-03-28'), { text: 'Seit 3 Tagen fällig', late: true });
 });
+test('Erinnerung: 9 Uhr am Wunschdatum, Tag vorher, aus, erledigt', () => {
+  const at = t => { const r = C.remindAt(t); return r && new Date(r).toString().slice(4, 21); };
+  assert.equal(at({ due: '2026-03-01' }), 'Mar 01 2026 09:00'); assert.equal(at({ due: '2026-03-01', rem: '18:30', remd: 1 }), 'Feb 28 2026 18:30');
+  assert.equal(at({ due: '2026-03-01', rem: '' }), null); assert.equal(at({ due: '2026-03-01', p: 100 }), null); assert.equal(at({ due: '' }), null);
+});
+test('Unterpunkte ziehen den Fortschritt mit', () => {
+  assert.deepEqual([C.subProgress(0, 1, 3, true), C.subProgress(80, 1, 3, true), C.subProgress(60, 3, 3, true), C.subProgress(90, 1, 3, false), C.subProgress(10, 2, 3, false)], [30, 80, 90, 30, 10]);
+});
+test('Sicherung mit Bildern, alte Sicherung, abgeschnittene und fremde Datei', async () => {
+  const read = async (s, n = 7) => { const b = new TextEncoder().encode(s), o = { pics: {} }; await C.readBackup(new ReadableStream({ start(c) { for (let i = 0; i < b.length; i += n) c.enqueue(b.subarray(i, i + n)); c.close(); } }), r => { o.recs = r; }, (i, d) => { o.pics[i] = d; }); return o; };
+  const recs = { a: { id: 'a', name: 'Müll „ä"\n{' } }, neu = JSON.stringify({ haushalt: 1, recs }).slice(0, -1) + ',"pics":{\n"p1":"QUJD",\n"p2":"REVG=="\n}}';
+  assert.deepEqual(JSON.parse(neu).pics, { p1: 'QUJD', p2: 'REVG==' }); assert.deepEqual(await read(neu), { recs, pics: { p1: 'QUJD', p2: 'REVG==' } });
+  assert.deepEqual(await read(JSON.stringify({ haushalt: 1, recs })), { recs, pics: {} }); assert.deepEqual(await read(JSON.stringify({ haushalt: 1, recs }).slice(0, -1) + ',"pics":{\n}}'), { recs, pics: {} });
+  await assert.rejects(read(neu.slice(0, -12)), e => e.teil); await assert.rejects(read('{"x":1}'), e => !e.teil); await assert.rejects(read(''));
+});

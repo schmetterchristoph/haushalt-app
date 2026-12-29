@@ -23,7 +23,7 @@ catch (e) { console.error(e); setTimeout(() => toast('Die gespeicherten Daten si
 let live = [];
 const refresh = () => { live = Object.values(S.recs).filter(r => !r.d); };
 refresh();
-function persist() { const s = JSON.stringify(S); if (N) { if (!N.save(s)) toast('Speichern fehlgeschlagen. Ist der Speicher voll?'); } else localStorage.setItem('haushalt', s); refresh(); }
+function persist() { const s = JSON.stringify(S); if (N) { if (!N.save(s)) toast('Speichern fehlgeschlagen. Ist der Speicher voll?'); } else localStorage.setItem('haushalt', s); refresh(); todo?.remindersToPhone(); }
 const stamp = r => ({ ...r, u: Math.max(Date.now(), (S.recs[r.id]?.u || 0) + 1) });
 function put(...rs) { for (const r of rs) S.recs[r.id] = stamp(r); persist(); queueSync(); }
 function del(...ids) { for (const id of ids) if (S.recs[id]) S.recs[id] = stamp({ id, k: S.recs[id].k, d: 1 }); persist(); queueSync(); }
@@ -31,6 +31,7 @@ const by = k => live.filter(r => r.k === k);
 const opts = () => ({ cash: S.cfg.cash !== false });
 
 const pics = picStore(N);
+let todo;
 
 // ---------- Abgleich ----------
 let syncing = null, again = false, syncT, syncErr = null, lastSync = 0;
@@ -47,7 +48,7 @@ async function doSync() {
   await syncing; syncing = null; drawTop();
   if (again) { again = false; queueSync(); }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { doSync(); checkUpdate(); if (area === 'todo') soft(); } });
 setInterval(() => { if (!document.hidden) doSync(); }, 60000);
 
 // Fehlende Bilder holen, neue hochladen. Klappt etwas nicht, geht es beim nächsten Abgleich weiter.
@@ -89,6 +90,8 @@ window.onNative = (type, d) => {
   if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((area === 'start' || (area === 'haus' && (tab === 'home' || tab === 'more'))) && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
   if (type === 'photo') todo.takePhotos();
+  if (type === 'open') todo.openFromPhone();
+  if (type === 'notify') soft();
   if (type === 'toast') toast(d);
 };
 const updateBox = () => !upd ? '' : `<section class="update"><h2>Update ${esc(upd.name)} ist da</h2>${upd.notes ? `<p>${esc(upd.notes)}</p>` : ''}<div class="s">${updState?.state === 'install' ? 'Wird installiert. Die App schließt sich dabei, öffne sie danach einfach wieder.' : 'Eure Daten bleiben erhalten.'}</div>${updMsg ? `<p role="alert">${esc(updMsg)}</p>` : ''}${updState ? `<progress max="100" value="${updState.pct}" aria-label="Download"></progress>` : '<button class="btn" data-a="update">Jetzt aktualisieren</button>'}</section>`;
@@ -190,7 +193,7 @@ ${items.length ? `<section class="card" style="padding-top:4px">${html}</section
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 ${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
-<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button>${by('pic').length ? '<p class="soft s" style="margin:10px 0 0">Die Bilder aus ToDo sind nicht in der Sicherungsdatei.</p>' : ''}</section>
+<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button>${by('pic').length ? '<p class="soft s" style="margin:10px 0 0">Die Bilder aus ToDo sind mit dabei.</p>' : ''}</section>
 <section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${localStorage.getItem('updmsg') ? `<p class="soft">Letztes Problem beim Update: ${esc(localStorage.getItem('updmsg'))}</p>` : ''}${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
 };
@@ -375,11 +378,24 @@ const A = {
   sharecode: () => { const c = Y.makeCode(S.cfg.sync); N ? N.share(c) : navigator.clipboard.writeText(c); },
   syncnow: async () => { await doSync(); render(); toast(syncErr ? syncErr.message : 'Abgeglichen.'); },
   unlink: () => confirmSheet('Verbindung trennen?', 'Die Daten bleiben auf diesem Handy, neue Einträge kommen aber nicht mehr beim anderen an.', 'Trennen', () => { delete S.cfg.sync; syncErr = null; persist(); closeSheet(); }),
-  backup: () => { const s = JSON.stringify({ haushalt: 1, recs: S.recs }), n = `haushalt-${today()}.json`; if (N) N.exportFile(n, s); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s])); a.download = n; a.click(); } },
-  restore: () => chooseFile('*/*', async ([f]) => { try { const j = JSON.parse(await f.text()); if (!j.haushalt || typeof j.recs !== 'object') throw 0; S.recs = C.merge(S.recs, j.recs); persist(); queueSync(); render(); toast('Sicherung geladen.'); } catch { toast('Das ist keine Sicherung dieser App.'); } }),
+  backup: () => {
+    const s = JSON.stringify({ haushalt: 1, recs: S.recs }), n = `haushalt-${today()}.json`, have = new Set(pics.list()), all = by('pic'), ids = all.map(p => p.id).filter(i => have.has(i));
+    if (ids.length < all.length) toast(`${all.length - ids.length === 1 ? 'Ein Bild fehlt' : all.length - ids.length + ' Bilder fehlen'} in der Sicherung, weil dieses Handy es noch nicht geladen hat.`);
+    if (N) return N.exportFile(n, s, JSON.stringify(ids));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s.slice(0, -1), ',"pics":{', ids.map(i => `\n"${i}":"${pics.read(i)}"`).join(','), '\n}}'])); a.download = n; a.click();
+  },
+  restore: () => chooseFile('*/*', async ([f]) => {
+    if (!f) return; toast('Sicherung wird geladen …');
+    let n = 0, bad = 0;
+    try {
+      await C.readBackup(f.stream(), recs => { S.recs = C.merge(S.recs, recs); persist(); }, (id, b) => { const r = S.recs[id]; if (r?.k === 'pic' && !r.d && !pics.list().includes(id)) pics.save(id, b) ? n++ : bad++; });
+      toast(bad ? `${bad} Bilder ließen sich nicht speichern. Ist der Speicher voll?` : n ? `Sicherung mit ${n === 1 ? '1 Bild' : n + ' Bildern'} geladen.` : 'Sicherung geladen.');
+    } catch (e) { console.error(e); toast(e.teil ? 'Die Sicherung ist unvollständig. Einträge sind geladen, einige Bilder fehlen.' : 'Das ist keine Sicherung dieser App.'); }
+    queueSync(); render();
+  }),
   chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (N) N.update(upd.url); else window.open(upd.url); },
 };
-const todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
+todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
 Object.assign(A, todo.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();
@@ -400,4 +416,4 @@ document.addEventListener('change', ev => {
   if (t.id === 'e-name' && !E.catSet && E.dir === 'out' && t.value) { const g = C.categorize(t.value, '', -1); if (g !== 'sonstiges') { E.cat = g; $('#e-cat').value = g; } }
 });
 
-render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); greetUpdate();
+render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); todo.remindersToPhone(); todo.openFromPhone(); greetUpdate();

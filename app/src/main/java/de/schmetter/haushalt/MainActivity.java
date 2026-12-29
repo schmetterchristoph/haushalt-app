@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
@@ -41,6 +42,7 @@ import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -58,13 +60,13 @@ import java.util.Locale;
 /** Dünne Hülle: zeigt die Oberfläche aus den Assets und stellt Speicher, Dateien, Kamera und Updates bereit. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5, GALLERY = 6;
+    private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5, GALLERY = 6, NOTIFY = 7;
     private static final int PIC_SIZE = 1600;
 
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest cameraRequest;
-    private String exportText, photoFor;
+    private String exportText, exportPics, photoFor, openTodo;
     private File pics, shots, taken;
     private Updater updater;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
@@ -149,7 +151,10 @@ public class MainActivity extends Activity {
                 });
             }
         });
-        if (state == null) readShared(getIntent());
+        if (state == null) {
+            readShared(getIntent());
+            openTodo = getIntent().getStringExtra(Reminders.TODO);
+        }
         web.loadUrl("https://" + HOST + "/assets/www/index.html");
     }
 
@@ -163,6 +168,11 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         readShared(i);
+        String t = i.getStringExtra(Reminders.TODO);
+        if (t != null) {
+            openTodo = t;
+            js("open", null);
+        }
     }
 
     @Override
@@ -196,6 +206,10 @@ public class MainActivity extends Activity {
             else js("toast", "Für Fotos braucht die App die Kamera-Freigabe. Du findest sie in den Android-Einstellungen unter Apps, Haushalt.");
             return;
         }
+        if (code == NOTIFY) {
+            js("notify", null);
+            return;
+        }
         if (code != CAMERA || cameraRequest == null) return;
         if (ok) cameraRequest.grant(cameraRequest.getResources());
         else cameraRequest.deny();
@@ -209,12 +223,9 @@ public class MainActivity extends Activity {
             chooser.onReceiveValue(uris);
             chooser = null;
         } else if (code == EXPORT && result == RESULT_OK && data != null && exportText != null) {
-            try (OutputStream o = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                o.write(exportText.getBytes(StandardCharsets.UTF_8));
-                js("toast", "Sicherung gespeichert.");
-            } catch (Exception e) {
-                js("toast", "Die Sicherung konnte nicht gespeichert werden.");
-            }
+            String text = exportText, ids = exportPics;
+            Uri to = data.getData();
+            new Thread(() -> writeBackup(to, text, ids)).start();
             exportText = null;
         } else if (code == PHOTO) {
             File[] l = shots.listFiles();
@@ -226,6 +237,30 @@ public class MainActivity extends Activity {
         } else if (code == Updater.INSTALL) {
             updater.onPermissionResult();
         }
+    }
+
+    /** Ein JSON-Dokument, in dem jedes Bild eine eigene Zeile hat. So muss beim Laden nie alles auf einmal in den Speicher. */
+    private void writeBackup(Uri to, String text, String ids) {
+        int n = 0;
+        try (OutputStream o = new BufferedOutputStream(getContentResolver().openOutputStream(to, "wt"))) {
+            o.write((text.substring(0, text.length() - 1) + ",\"pics\":{").getBytes(StandardCharsets.UTF_8));
+            JSONArray l = new JSONArray(ids);
+            if (l.length() > 5) js("toast", "Die Sicherung wird gespeichert. Lass die App kurz offen.");
+            for (int k = 0; k < l.length(); k++) {
+                File f = new File(pics, new File(l.getString(k)).getName() + ".jpg");
+                if (!f.exists()) continue; // inzwischen gelöscht
+                try (InputStream in = new FileInputStream(f)) {
+                    String b = Base64.encodeToString(readAll(in, 30_000_000), Base64.NO_WRAP);
+                    o.write(((n++ > 0 ? "," : "") + "\n\"" + l.getString(k) + "\":\"" + b + "\"").getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            o.write("\n}}".getBytes(StandardCharsets.UTF_8));
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("Haushalt", "Sicherung", e);
+            js("toast", "Die Sicherung konnte nicht gespeichert werden.");
+            return;
+        }
+        js("toast", n == 0 ? "Sicherung gespeichert." : "Sicherung mit " + (n == 1 ? "1 Bild" : n + " Bildern") + " gespeichert.");
     }
 
     private static File dir(File parent, String name) {
@@ -489,6 +524,39 @@ public class MainActivity extends Activity {
             if (todo.matches("[a-z0-9]{1,40}")) runOnUiThread(() -> MainActivity.this.pick(todo));
         }
 
+        @JavascriptInterface
+        public void setReminders(String list) {
+            try {
+                Reminders.set(MainActivity.this, list);
+            } catch (Exception e) {
+                Log.e("Haushalt", "Erinnerungen", e);
+            }
+        }
+
+        @JavascriptInterface
+        public boolean canNotify() {
+            return Reminders.allowed(MainActivity.this);
+        }
+
+        /** Fragt nach der Freigabe. Fragt Android nicht mehr selbst, öffnen sich auf Wunsch die Einstellungen. */
+        @JavascriptInterface
+        public void askNotify(boolean settings) {
+            runOnUiThread(() -> {
+                if (!settings && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
+                else if (settings)
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            });
+        }
+
+        /** Aufgabe, deren Erinnerung angetippt wurde. */
+        @JavascriptInterface
+        public synchronized String takeOpen() {
+            String t = openTodo;
+            openTodo = null;
+            return t;
+        }
+
         /** Nächstes fertiges Foto mit der Aufgabe, zu der es gehört. */
         @JavascriptInterface
         public synchronized String takePhoto() {
@@ -537,9 +605,10 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void exportFile(String name, String text) {
+        public void exportFile(String name, String text, String picIds) {
             runOnUiThread(() -> {
                 exportText = text;
+                exportPics = picIds;
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, name), EXPORT);
                 } catch (ActivityNotFoundException e) {
