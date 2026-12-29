@@ -1,0 +1,4 @@
+vorher versionName=1.0.1
+App blieb offen
+Eintrag erhalten
+Oberfläche: Version 1.0.3, erwartet 1.0.3
