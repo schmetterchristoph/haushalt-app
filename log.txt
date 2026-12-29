@@ -1,0 +1,2 @@
+12-29 07:55:13.948  5958  5958 I chromium: [INFO:CONSOLE(1)] "Uncaught Error: kaputt", source: https://appassets.androidplatform.net/assets/www/app.js (1)
+12-29 07:55:21.952  5958  5958 E Haushalt: Oberfläche 3 startet nicht
