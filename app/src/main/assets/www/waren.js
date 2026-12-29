@@ -55,7 +55,8 @@ const SAME = { milch: 'vollmilch hmilch', butter: 'markenbutter', quark: 'speise
 const SYN = new Map(Object.entries(SAME).map(([a, b]) => [keyOf(a), new Set(b.split(' ').map(stem))]));
 const FILL = new Set(('bio frisch frische frischer deutsche deutscher fettarm fettarme fettarmer mager laktosefrei laktosefreie haltbar haltbare laenger h esl mild milde mildgesaeuert natur zart extra fein feine feiner kernig gemischt ungesalzen suessrahm sauerrahm rein reiner reines pur klassisch classic original regional lose lagig fett tr i im der die das mit ohne und aus guete klasse gueteklasse a l ml g kg er pack packung stueck gross grosse gewaschen raffinade typ medium still spritzig freiland freilandhaltung bodenhaltung ungeschwefelt natives nativ basmati').split(' ').map(stem));
 export function strict(key, title, brand = '') {
-  const q = key.split(' '), b = new Set(words(brand).map(stem)), l = words(title).map(stem).filter(w => !/^\d+$/.test(w)), syn = q.length === 1 && SYN.get(key), hit = w => q.includes(w) || syn?.has?.(w);
+  const all = key.split(' '), nr = all.filter(w => /^\d+$/.test(w)), q = all.filter(w => !nr.includes(w)), b = new Set(words(brand).map(stem)); if (!q.length || !nr.every(n => words(title).includes(n))) return false;
+  const l = words(title).map(stem).filter(w => !/^\d+$/.test(w)), syn = q.length === 1 && SYN.get(key), hit = w => q.includes(w) || syn?.has?.(w);
   return (syn ? l.some(hit) : q.every(w => l.includes(w) || b.has(w))) && l.every(w => hit(w) || b.has(w) || FILL.has(w));
 }
 
@@ -67,12 +68,12 @@ const SPOON = new Set(['EL', 'TL', 'Prise', 'Zehe', 'Scheibe']);
 const num = s => (/^\d+\/\d+$/.test(s) ? s.split('/')[0] / (+s.split('/')[1] || 1) : s === '½' ? .5 : s === '¼' ? .25 : +s.replace(',', '.'));
 const N = '(\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|½|¼)', W = '([A-Za-zÄÖÜäöüß]+)\\.?';
 const amount = (n, w) => { const f = fold(w || ''); if (!w) return { v: num(n), u: '' }; if (UNIT[f]) return { v: num(n) * UNIT[f][1], u: UNIT[f][0] }; if (PACK[f]) return { v: num(n), u: PACK[f] }; return null; };
-/** „500 g Hackfleisch“, „2 Milch“, „Milch 2x“, „Cola 1,5 l“ → Name und Menge */
+/** „500 g Hackfleisch“, „2 Milch“, „Milch 2x“, „Cola 1,5 l“ → Name und Menge. Eine bloße Zahl hinter dem Namen gehört zum Artikel: „Mehl 1050“ */
 export function parseItem(text) {
   const s = text.replace(/\s+/g, ' ').trim(); let m, a;
   if ((m = new RegExp(`^${N}\\s*${W}\\s+(.+)$`).exec(s)) && (a = amount(m[1], m[2])) && a.v > 0) return { name: cap(m[3]), amts: [a] };
   if ((m = new RegExp(`^${N}\\s+(.+)$`).exec(s)) && num(m[1]) > 0) return { name: cap(m[2]), amts: [{ v: num(m[1]), u: '' }] };
-  if ((m = new RegExp(`^(.+?)\\s+${N}\\s*(?:${W})?$`).exec(s)) && (a = amount(m[2], m[3])) && a.v > 0) return { name: cap(m[1]), amts: [a] };
+  if ((m = new RegExp(`^(.+?)\\s+${N}\\s*${W}$`).exec(s)) && (a = amount(m[2], m[3])) && a.v > 0) return { name: cap(m[1]), amts: [a] };
   return { name: cap(s), amts: [] };
 }
 export function parseAmount(text) { const s = text.trim(); if (!s) return []; return s.split('+').map(p => { const m = new RegExp(`^${N}\\s*(?:${W})?$`).exec(p.trim()), a = m && amount(m[1], m[2]); return a && a.v > 0 ? a : null; }).filter(Boolean); }

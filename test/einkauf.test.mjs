@@ -4,7 +4,7 @@ const k = W.keyOf, eq = assert.deepEqual;
 
 test('Eingaben: Menge und Name', () => {
   for (const [t, n, a] of [['500 g Hackfleisch', 'Hackfleisch', '500 g'], ['500g hackfleisch', 'Hackfleisch', '500 g'], ['2 Milch', 'Milch', '2 ×'], ['Milch 2x', 'Milch', '2 ×'], ['Cola 1,5 l', 'Cola', '1,5 l'], ['2 Dosen Mais', 'Mais', '2 Dosen'], ['1/2 Gurke', 'Gurke', '0,5 Stück'],
-    ['Rote Zwiebeln', 'Rote Zwiebeln', ''], ['H-Milch', 'H-Milch', ''], ['3 Rote Paprika', 'Rote Paprika', '3 ×'], ['7 Up', 'Up', '7 ×'], ['1 EL Öl', 'Öl', '1 EL']]) { const p = W.parseItem(t); eq([p.name, W.amtText(p.amts)], [n, a], t); }
+    ['Rote Zwiebeln', 'Rote Zwiebeln', ''], ['H-Milch', 'H-Milch', ''], ['Mehl 1050', 'Mehl 1050', ''], ['Mehl 405', 'Mehl 405', ''], ['2 Mehl 1050', 'Mehl 1050', '2 ×'], ['Mehl 1050 1 kg', 'Mehl 1050', '1 kg'], ['3 Rote Paprika', 'Rote Paprika', '3 ×'], ['7 Up', 'Up', '7 ×'], ['1 EL Öl', 'Öl', '1 EL']]) { const p = W.parseItem(t); eq([p.name, W.amtText(p.amts)], [n, a], t); }
   eq(W.parseSize('6 x 1,5 l'), { v: 9000, u: 'ml' }); eq(W.parseSize('2.000 Blatt'), { v: 2000, u: 'blatt' }); eq(W.parseSize('800 g'), { v: 800, u: 'g' }); eq(W.parseSize('3 x 25 g'), { v: 75, u: 'g' }); eq(W.parseSize('62.5 g'), { v: 62.5, u: 'g' }); eq(W.parseSize(''), null);
   eq(W.amtText(W.parseAmount('1 kg + 2')), '1 kg + 2 ×'); eq(W.parseAmount('viel'), []);
 });
@@ -45,6 +45,7 @@ test('Preise: eigene vor ALDI vor gemeldeten, Altes zählt nicht, nichts erfunde
 test('Gemeldete Namen: nur die Sache selbst mit Beiwerk', () => {
   const y = (q, t, b) => W.strict(k(q), t, b);
   assert.ok(y('Milch', 'Frische fettarme Milch, 1,5 % Fett') && y('Butter', 'Landliebe Butter', 'Landliebe') && y('Butter', 'Deutsche Markenbutter - mildgesäuert') && y('Passierte Tomaten', 'Passierte Tomaten 500 g') && y('Nutella', 'Nutella'));
+  assert.ok(y('Mehl 1050', 'Mehl Typ 1050') && !y('Mehl 1050', 'Mehl Typ 405')); assert.equal(W.aisleOf('Mehl 1050'), 'back');
   assert.ok(!y('Zucker', 'Cola Zero Zucker') && !y('Kaffee', 'Eis Kaffee to go') && !y('Chips', 'American Cookies mit Chocolate Chips') && !y('Tomaten', 'Tomaten gehackt') && !y('Milch', 'Kokos und Milch Duschgel'));
 });
 test('Vergleich rechnet auf gleiche Menge und nennt nur mit genug Preisen einen Sieger', () => {

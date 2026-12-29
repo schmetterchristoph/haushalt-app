@@ -10,7 +10,7 @@ const SRC = { own: 'euer Preis', web: 'ALDI im Netz', rep: 'gemeldet' };
 
 export function createShop(x) {
   const { $, esc, S, N, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, soft, eur, dShort, uid } = x;
-  const store0 = localStorage.getItem('markt'); let store = W.STORES[store0] ? store0 : '', tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, sugT, week = 0, planDay = '';
+  const store0 = localStorage.getItem('markt'); let store = W.STORES[store0] ? store0 : '', tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, sugT, week = 0, planDay = '', held = '', press = null, swallow = 0;
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const store_ = s => W.STORES[s][0], items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
   const names = () => new Map([...by('kauf'), ...by('ware')].map(r => [r.key, r.name]));
@@ -96,7 +96,7 @@ export function createShop(x) {
   function row(i, p) {
     const o = store && p.off?.[store], an = !i.done && (!store || store === 'aldi') && sale(i.key, i.name), sub = [W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
     let r = ''; if (!i.done) r = store ? (o ? `<b>${eur(p.pay(store))}</b>${p.best === store && p.n > 1 ? '<em>am günstigsten</em>' : p.best !== store ? `<em>${store_(p.best)} günstiger</em>` : ''}` : '<span class="np">Preis?</span>') : p.best ? `<b>${eur(p.pay(p.best))}</b><em>${store_(p.best)}</em>` : '';
-    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${an ? `<span class="an">Angebot bei ALDI${was(an)}</span>` : ''}</span><span class="kp">${r}</span></button></div>`;
+    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${an ? `<span class="an">Angebot bei ALDI${was(an)}</span>` : ''}</span><span class="kp">${r}</span></button>${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
   }
   function group(l, way) {
     const m = new Map(W.aisleOrder(way).map(a => [a, []])); for (const e of l) m.get(e.p.a).push(e);
@@ -200,8 +200,11 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
   function reported(key) { const out = []; for (const [s, l] of Object.entries(rep)) for (const p of l) if (starts(key, p)) out.push({ ...p, s }); return out.sort((a, b) => W.fits(key, b.name, b.brand) - W.fits(key, a.name, a.brand) || (a.t < b.t ? 1 : -1)); }
   function suggest() {
     const box = $('#k-sug'); if (!box) return; const p = W.parseItem(typing), q = typing.trim() && p.name; if (!q) { box.innerHTML = ''; return; }
-    const l = W.complete(q, wares()), key = W.keyOf(q), al = found.q === key ? found.l : [], amt = W.amtText(p.amts);
-    const prod = !meal && q.length > 2 ? [...al.filter(a => starts(key, a)).slice(0, 4).map(a => ({ ...a, s: 'aldi' })), ...reported(key).filter(r => !al.length || r.s !== 'aldi').slice(0, 4)] : [];
+    const key = W.keyOf(q), plain = q.replace(/(\s+\d+)+$/, ''), bare = W.keyOf(plain); let l = W.complete(q, wares());
+    // „Mehl 1050“: erst genau das, dann Ähnliches ohne die Zahl.
+    if (plain !== q && l.length < 4) { const own = [{ name: q }, ...l]; l = [...own, ...W.complete(plain, wares())].filter((s, i, a) => a.findIndex(t => W.keyOf(t.name) === W.keyOf(s.name)) === i).slice(0, 6); }
+    const match = (list, f) => { const m = list.filter(p => f(key, p)); return m.length || bare === key ? m : list.filter(p => f(bare, p)); }, al = found.q === key ? found.l : [], amt = W.amtText(p.amts);
+    const prod = !meal && q.length > 2 ? [...match(al, starts).slice(0, 4).map(a => ({ ...a, s: 'aldi' })), ...reported(key).filter(r => !al.length || r.s !== 'aldi').slice(0, 4)] : [];
     box.innerHTML = `<div class="sg">${l.map(s => `<button type="button" data-a="ktake" data-v="${esc(s.name)}">${amt ? `<small>${esc(amt)}</small> ` : ''}${esc(s.name)}</button>`).join('')}</div>${prod.length ? `<div class="sp">${prod.map(a => `<button type="button" data-a="ktake" data-v="${esc(a.name.replace(/\s+\d+([.,]\d+)?\s*(kg|g|ml|l)\b.*$/i, ''))}" data-id="${a.s === 'aldi' && a.id ? esc(a.id) : ''}"><span><b>${esc(a.name)}</b><small>${esc([store_(a.s), a.brand, a.id ? '' : 'gemeldet ' + dShort(a.t)].filter(Boolean).join(', '))}</small></span><em>${eur(a.c)}</em></button>`).join('')}</div>` : ''}`;
     clearTimeout(sugT); if (!meal && q.length > 2 && found.q !== key) sugT = setTimeout(async () => { const r = await lookup(key, q); if (r && W.keyOf(W.parseItem(typing).name) === key) { found = { q: key, l: r }; suggest(); } }, 500);
   }
@@ -232,6 +235,7 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
     kauf: () => { x.show(); tab = 'liste'; meal = null; tidy(); render(); top(); refresh(); },
     ktab: e => { tab = e.v; typing = ''; $('#nav').innerHTML = ''; render(); top(); }, kstore: e => { store = e.v; localStorage.setItem('markt', store); render(); },
     ktick: e => { tick(e.id); render(); }, kopen: e => { const i = get(e.id, 'kauf'); if (!i) return; itemSheet(e.id); if (web[i.key]?.t !== today()) lookup(i.key, i.name).then(l => { if (l && open?.id === e.id && !document.activeElement?.closest('.sheet input, .sheet select') && !$('.sheet [data-dirty]')) itemSheet(e.id); }); },
+    kxdel: e => { held = ''; del(e.id); render(); toast('Vom Zettel gelöscht.'); },
     ksug: e => { const w = get(e.id, 'ware'); if (w) { add(w.name); render(); refresh(); } }, ktake: e => enter(e.v, e.id), kcomp: compSheet,
     kpin: e => { readItem(); const i = get(open.id, 'kauf'); put(learn(i.key, i.name, { aldi: e.v })); itemSheet(i.id); }, kfix: e => { readItem(); const i = get(open.id, 'kauf'); put({ ...i, st: e.v }); itemSheet(i.id); },
     kitemok: closeSheet, kdel: e => { open = null; del(e.id); closeSheet(); toast('Vom Zettel genommen.'); },
@@ -255,11 +259,22 @@ ${c.priced ? `<p class="soft s rh">Jeden Artikel dort gekauft, wo er am günstig
   document.addEventListener('change', ev => { if (ev.target.dataset?.z) { const m = get(meal, 'gericht'), n = +ev.target.dataset.z, a = W.parseAmount(ev.target.value); if (!m?.z[n]) return; if (!a.length && ev.target.value.trim()) toast('Diese Menge verstehe ich nicht. Zum Beispiel: 500 g, 2 oder 1 Dose.'); else saveMeal({ z: m.z.map((z, i) => (i === n ? { ...z, amts: a } : z)) }); soft(); } if (ev.target.id === 'k-mname') flush(); });
   document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } if (ev.target.id === 'kpform') { ev.preventDefault(); const n = $('#k-free').value.trim(); if (n) plan(n); } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.target.id === 'k-mname' || ev.target.dataset?.z)) ev.target.blur(); });
+  // Gedrückt halten blendet „Löschen“ ein, ein Tipp daneben blendet es wieder aus.
+  const hold = () => { if (!press) return; clearTimeout(press.t); held = press.id; press = null; swallow = Infinity; draw(); };
+  const letGo = () => { if (press) { clearTimeout(press.t); press = null; } if (swallow === Infinity) swallow = Date.now() + 400; };
+  document.addEventListener('pointerdown', ev => { swallow = 0; const r = x.active() && ev.isPrimary && ev.button === 0 && !ev.target.closest('.kx') && ev.target.closest('.kr'); if (r) press = { id: r.dataset.i, x: ev.clientX, y: ev.clientY, t: setTimeout(hold, 500) }; });
+  document.addEventListener('pointermove', ev => { if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 10) letGo(); });
+  for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, letGo);
+  document.addEventListener('contextmenu', ev => { if (x.active() && ev.target.closest('.kr')) { ev.preventDefault(); hold(); } });
+  document.addEventListener('click', ev => {
+    if (Date.now() < swallow) { swallow = 0; ev.stopPropagation(); ev.preventDefault(); return; }
+    if (held && !ev.target.closest('.kx')) { held = ''; if (x.active()) { ev.stopPropagation(); ev.preventDefault(); draw(); } }
+  }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (x.active()) refresh(); });
 
   return {
     draw, actions, answer, flush, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
-    back: () => { if (typing) { typing = ''; $('#nav').innerHTML = composer(); return true; } if (meal) { actions.kback(); return true; } if (tab !== 'liste') { actions.ktab({ v: 'liste' }); return true; } return false; },
+    back: () => { if (held) { held = ''; draw(); return true; } if (typing) { typing = ''; $('#nav').innerHTML = composer(); return true; } if (meal) { actions.kback(); return true; } if (tab !== 'liste') { actions.ktab({ v: 'liste' }); return true; } return false; },
     preview: () => { const o = items().filter(i => !i.done); return { heute: plans().filter(p => p.day === today()).sort((a, b) => a.at - b.at).map(p => mealOf(p)?.name || p.name).join(', '), n: o.length, any: items().length, top: o.sort((a, b) => b.at - a.at).slice(0, 3).map(i => i.name) }; },
   };
 }
