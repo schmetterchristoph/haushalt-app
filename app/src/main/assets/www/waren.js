@@ -117,15 +117,40 @@ export function forecast(wares, onList, today, max = 8) {
   }
   return out.sort((a, b) => b.s - a.s || (a.w.key < b.w.key ? -1 : 1)).slice(0, max);
 }
-/** Vorschläge beim Tippen: erst eigene Einkäufe nach Häufigkeit, dann der eingebaute Katalog. */
-export function complete(text, wares, max = 6) {
-  const q = fold(text).trim(); if (!q) return [];
-  // „kase“ findet auch „Käse“
-  const seen = new Set(), l = [], plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss'), q2 = plain(text).trim();
-  const rank = n => Math.max(hit(fold(n), q), hit(plain(n), q2)), hit = (f, q) => { return f.startsWith(q) ? 3 : f.split(/[\s-]+/).some(w => w.startsWith(q)) ? 2 : q.length > 2 && f.includes(q) ? 1 : 0; };
-  for (const w of wares) { const r = rank(w.name); if (r) { l.push({ name: w.name, s: r * 10 + 5 + Math.min(4, Math.log2(1 + (w.b || []).length)), own: (w.b || []).length }); seen.add(w.key); } }
-  for (const [k, v] of KNOWN) { const r = !seen.has(k) && rank(v.name); if (r) { seen.add(k); l.push({ name: v.name, s: r * 10 - v.name.length / 50, own: 0 }); } }
-  return l.sort((a, b) => b.s - a.s).slice(0, max);
+// Andere Wörter für dieselbe Sache
+const ALIAS = { Klopapier: 'Toilettenpapier', 'WC-Papier': 'Toilettenpapier', Haushaltsrolle: 'Küchenrolle', Küchenpapier: 'Küchenrolle', Zewa: 'Küchenrolle', Tempos: 'Taschentücher', Spüli: 'Spülmittel', Zahncreme: 'Zahnpasta', Pampers: 'Windeln', Gehacktes: 'Hackfleisch', Semmeln: 'Brötchen', Schlagsahne: 'Sahne', Selters: 'Mineralwasser', Müllsäcke: 'Müllbeutel', Maizena: 'Speisestärke', Tabs: 'Spülmaschinentabs' };
+/** Tippfehler zwischen q und dem Anfang von w. Vertauschte Nachbarn zählen als einer. */
+function slips(q, w) {
+  let pp = null, p = Array.from({ length: w.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= q.length; i++) {
+    const c = [i]; for (let j = 1; j <= w.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (q[i - 1] === w[j - 1] ? 0 : 1)); if (pp && j > 1 && q[i - 1] === w[j - 2] && q[i - 2] === w[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1); }
+    pp = p; p = c;
+  }
+  return Math.min(...p.slice(Math.max(0, q.length - 2)));
+}
+/** Genau ein allgemeiner Vorschlag zum Getippten, sonst ''. Kennt eure Artikel, den Katalog, andere Wörter und Tippfehler. */
+export function suggestOne(text, wares) {
+  const typed = cleanName(text), bare = noNumbers(typed); if (!keyOf(typed)) return '';
+  const flat = s => fold(s).replace(/[^a-z0-9]/g, ''), plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '');
+  const find = t => {
+    const q = flat(t), q2 = /[äöü]/i.test(t) ? '' : plain(t), k = keyOf(t); let best = null;
+    // „kase“ findet auch „Käse“, „toiletten papier“ auch „Toilettenpapier“.
+    const hit = (f, q, parts) => (f === q ? 6 : f.startsWith(q) ? 4 : parts.some(w => w.startsWith(q)) ? 3 : q.length > 2 && f.includes(q) ? 2 : 0);
+    const see = (word, name, own, extra) => {
+      let r = keyOf(word) === k ? 6 : Math.max(hit(flat(word), q, words(word)), q2 ? hit(plain(word), q2, []) : 0);
+      if (!r && q.length > 3 && flat(word)[0] === q[0]) { const d = slips(q, flat(word)); if (d <= (q.length > 11 ? 3 : q.length > 6 ? 2 : 1)) r = 1 - d / 10; }
+      if (!r) return; const s = r * 10 + extra + Math.min(4, Math.log2(1 + own)) - word.length / 50; if (!best || s > best.s) best = { name, s };
+    };
+    const own = new Map(wares.map(w => [w.key, w]));
+    for (const [key, v] of KNOWN) see(v.name, own.get(key)?.name || v.name, (own.get(key)?.b || []).length, 0);
+    for (const [a, n] of Object.entries(ALIAS)) see(a, n, 0, 0);
+    // Lange Produktnamen aus früheren Einkäufen sollen den allgemeinen Artikel nicht verdrängen.
+    for (const w of wares) if (!KNOWN.has(w.key)) see(w.name, w.name, (w.b || []).length, /\d/.test(w.name) || words(w.name).length > 2 ? -9 : 0);
+    return best?.name || '';
+  };
+  if (bare === typed) return find(typed);
+  // „Mehl 1050“ bleibt „Mehl 1050“.
+  return wares.find(w => w.key === keyOf(typed))?.name || typed;
 }
 /** Lernt den Weg durch einen Markt aus der Reihenfolge, in der abgehakt wurde. */
 export function learnWay(way, aisles) {

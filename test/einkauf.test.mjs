@@ -12,6 +12,10 @@ test('Einzahl und Mehrzahl sind derselbe Artikel, Abteilung wird erkannt', () =>
   assert.equal(k('Tomate'), k('Tomaten')); assert.equal(k('Kartoffel'), k('kartoffeln')); assert.equal(k('Ei'), k('Eier')); assert.notEqual(k('Milch'), k('Milchreis'));
   eq(['Bergkäse', 'Vollmilch', 'Bio Tomaten', 'Haarshampoo', 'Schraube', 'Eiersalat'].map(W.aisleOf), ['kuehl', 'kuehl', 'obst', 'drog', 'sonst', 'obst']);
 });
+test('Suche: genau ein allgemeiner Vorschlag, auch bei Tippfehlern und anderen Wörtern', () => {
+  const w = (name, n = 1) => ({ key: k(name), name, b: Array(n).fill('2026-12-01') }), l = [w('Toilettenpapier 4-lagig 16 x 150 Blatt', 9), w('Omas Kuchen'), w('H-Milch 1,5 % haltbare fettarme Milch', 5), w('Mineralwasser', 12)];
+  for (const [t, n] of [['Toilettenpapier', 'Toilettenpapier'], ['toil', 'Toilettenpapier'], ['toiletten papier', 'Toilettenpapier'], ['Toilletenpapir', 'Toilettenpapier'], ['klopapier', 'Toilettenpapier'], ['kase', 'Käse'], ['Kaese', 'Käse'], ['tomate', 'Tomaten'], ['Buter', 'Butter'], ['Hakfleisch', 'Hackfleisch'], ['milch', 'Milch'], ['mi', 'Mineralwasser'], ['oma', 'Omas Kuchen'], ['brö', 'Brötchen'], ['bro', 'Brot'], ['Mehl 1050', 'Mehl 1050'], ['2 Milch', '2 Milch'], ['Schraubendreher', ''], ['', ''], ['?', '']]) assert.equal(W.suggestOne(t, l), n, t);
+});
 test('Derselbe Artikel heißt überall gleich', () => { eq(['tomate', 'Ei', 'Mehl 1050', 'Omas Kuchen'].map(W.properName), ['Tomaten', 'Eier', 'Mehl 1050', 'Omas Kuchen']); });
 test('Produkte: die Sache selbst, nicht was nur so ähnlich heißt', () => {
   const P = (name, c, size, a) => ({ name, brand: '', c, ...W.parseSize(size), aisles: a });
@@ -28,7 +32,6 @@ test('Lernen: Rhythmus, was zusammen gekauft wird, Vorschläge beim Tippen', () 
   assert.equal(W.rhythm(l[0]), 7); eq(W.forecast(l, new Set(), '2026-12-29').map(x => x.w.name), ['Milch']); eq(W.forecast(l, new Set([k('Milch')]), '2026-12-29'), []);
   const n = [w('Nudeln', '2026-10-01', '2026-10-20', '2026-12-10'), w('Pesto', '2026-10-01', '2026-10-20', '2026-12-10')];
   assert.equal(W.forecast(n, new Set([k('Nudeln')]), '2026-12-15')[0].mit, k('Nudeln'));
-  assert.equal(W.complete('mi', l)[0].name, 'Milch'); assert.ok(W.complete('zahn', []).some(x => x.name === 'Zahnpasta')); assert.ok(W.complete('kase', []).length);
   eq(W.bought(l[1], '2026-12-22', false).b, []); eq(W.bought(l[1], '2026-12-22').b, ['2026-12-22']);
 });
 test('Weg durch den Markt wird aus dem Abhaken gelernt', () => {
