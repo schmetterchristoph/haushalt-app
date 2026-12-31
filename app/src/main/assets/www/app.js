@@ -95,7 +95,6 @@ function greetUpdate() {
 window.onNative = (type, d) => {
   if (type === 'update') { updState = d.state === 'progress' || d.state === 'install' ? d : null; if (d.msg) localStorage.setItem('updmsg', d.msg); if (d.state === 'progress') updMsg = ''; else if (d.msg) updMsg = d.msg; if ((area === 'start' || (area === 'haus' && (tab === 'home' || tab === 'more'))) && !$('#layer').firstChild) { const p = $('.update progress'); p && d.state === 'progress' ? p.value = d.pct : render(); } }
   if (type === 'shared') takeShared();
-  if (type === 'web') shop.answer(d);
   if (type === 'http') bank.http(d);
   if (type === 'bank') bank.back();
   if (type === 'photo') todo.takePhotos();
@@ -126,7 +125,7 @@ function start() {
   const k = shop.preview(), t = todo.preview(), money = live.some(r => ['fix', 'exp', 'tx'].includes(r.k)), tot = money && C.totals(live, today(), { ...opts(), off: offCats() }), fc = money ? C.forecast(live, today()) : [], max = Math.max(...fc.map(f => f.base + f.extra), 1);
   return `${updateBox()}<button class="tile t1" data-a="todo" aria-label="ToDo" aria-describedby="d1"><span class="nm">ToDo</span><span id="d1" class="sub">${t.n ? `${t.n} ${t.n === 1 ? 'Aufgabe' : 'Aufgaben'} offen${t.late ? `, ${t.late} überfällig` : ''}` : by('todo').length ? 'Alles erledigt' : 'Aufgaben für euch beide'}</span>
 <span class="strips" aria-hidden="true">${t.top.map(x => `<span style="${cardVars(x)}">${esc(x.title)}</span>`).join('') || '<span style="--c:#ff8fc0;--cl:#ffdceb;--p:60%"></span><span style="--c:#6dbbff;--cl:#d3eaff;--p:30%"></span>'}</span></button>
-<button class="tile t3" data-a="kauf" aria-label="Einkaufszettel" aria-describedby="d3"><span class="nm">Einkaufszettel</span><span id="d3" class="sub">${k.n ? `${k.n} Artikel offen` : k.any ? 'Alles im Wagen' : 'Liste, Gerichte und Preise'}${k.heute ? `<br>Heute: ${esc(k.heute)}` : ''}</span>
+<button class="tile t3" data-a="kauf" aria-label="Einkaufszettel" aria-describedby="d3"><span class="nm">Einkaufszettel</span><span id="d3" class="sub">${k.n ? `${k.n} Artikel offen` : k.any ? 'Alles im Wagen' : 'Liste, Gerichte und Wochenplan'}${k.heute ? `<br>Heute: ${esc(k.heute)}` : ''}</span>
 <span class="slip" aria-hidden="true">${(k.top.length ? k.top : ['', '', '']).map(n => `<i>${esc(n)}</i>`).join('')}</span></button>
 <button class="tile t2" data-a="haus" aria-label="Haushalt" aria-describedby="d2"><span class="nm">Haushalt</span><span id="d2" class="sub">Einnahmen und Ausgaben</span>
 <span class="bars" aria-hidden="true">${(tot && tot.fixY ? fc.map(f => [f.base / max, f.extra / max]) : [5, 6, 5, 9, 5, 6, 5, 5, 8, 5, 6, 5].map(v => [v / 10, 0])).map(([a, b]) => `<span>${b ? `<i class="e" style="height:${b * 100}%"></i>` : ''}<i style="height:${a * 100}%"></i></span>`).join('')}</span></button>
@@ -456,7 +455,7 @@ const A = {
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
 bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver });
-shop = createShop({ $, esc, S: () => S, N, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, soft, eur, dShort, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
+shop = createShop({ $, esc, S: () => S, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, dShort, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
 Object.assign(A, todo.actions, bank.actions, shop.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();

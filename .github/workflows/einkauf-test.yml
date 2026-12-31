@@ -1,5 +1,5 @@
 name: Einkaufszettel im Emulator testen
-# Baut die App mit einem Wegwerf-Schlüssel und prüft den Einkaufszettel mit echter Preisabfrage. Start: Push auf den Zweig "einkauf-test".
+# Baut die App mit einem Wegwerf-Schlüssel und prüft den Einkaufszettel. Start: Push auf den Zweig "einkauf-test".
 on:
   push:
     branches: [einkauf-test]

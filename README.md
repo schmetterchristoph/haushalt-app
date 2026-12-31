@@ -5,8 +5,7 @@ Android-App mit drei Bereichen: einer gemeinsamen ToDo-Liste, einem Einkaufszett
 - `app/src/main/assets/www`: Oberfläche und Logik. `core.js` liest Auszüge, erkennt Wiederkehrendes und rechnet.
 - `app/src/main/assets/www/todo.js`: ToDo-Liste. Aufgaben liegen im selben Bestand, Bilder als einzelne Dateien.
 - `app/src/main/assets/www/bank.js`: Umsätze über Enable Banking. Das Handy erzeugt sein Schlüsselpaar selbst und zeigt nur den öffentlichen Teil als Code. Damit wird unter enablebanking.com/cp ein Zugang angelegt. Der Zweig `seite` (GitHub Pages) enthält `bank.html`, das nach der Freigabe zurück zur App führt, und `zugang.json`, das jedem Schlüssel (Kürzel aus `keyName`) seine Application ID zuordnet.
-- `app/src/main/assets/www/einkauf.js`: Einkaufszettel, Gerichte und Wochenplan. `waren.js` rechnet: Mengen, Lernen, Preisvergleich.
-- `tools/preise.mjs`: sammelt täglich gemeldete Preise aus [Open Prices](https://prices.openfoodfacts.org) (Open Food Facts, ODbL) in den Zweig `preise`.
+- `app/src/main/assets/www/einkauf.js`: Einkaufszettel, Gerichte und Wochenplan. `waren.js` rechnet: Mengen, Vorschläge, Lernen, Wochenplan.
 - `app/src/main/assets/www/konto.js`: Anmeldung mit Mail und PIN und Ablage in Firestore. Die Regeln stehen in `firebase/firestore.rules` und werden von Hand in der Firebase Console veröffentlicht, geprüft mit `firebase/konto-test.mjs`.
 - `app/src/main/java`: Android-Hülle (Speicher, Dateien, Kamera, Update).
 - `npm ci --prefix tools && npm test`: Tests mit erfundenen Kontoauszügen.

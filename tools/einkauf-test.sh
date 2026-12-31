@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prüft auf echtem Android: Einkaufszettel öffnen, Artikel eintippen, echte Preisabfrage bei ALDI, Neustart.
+# Prüft auf echtem Android: Einkaufszettel öffnen, Artikel eintippen, Menge, Löschen, Woche, Neustart. Preise darf es nicht mehr geben.
 O=$1; P=de.schmetter.haushalt
 source <(sed -n '/^shot()/,/^}/p' tools/emulator.sh)
 adb root >/dev/null; sleep 3; adb wait-for-device
@@ -23,6 +23,6 @@ echo "Mehl nach dem Löschen: $(ui | grep -c 'Mehl 1050')" | tee "$O/halten.txt"
 tap "Woche"; sleep 1; shot 6e-woche
 tap "Zettel"; tap "Menge Butter"; sleep 1; tap "Mehr"; tap "Mehr"; shot 6f-menge; tap "Fertig"; sleep 1; shot 6g-menge
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 7-neustart; tap "Einkaufszettel"; sleep 3; shot 8-wieder
-adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oP 'text="[^"]*(Butter|€|ALDI)[^"]*"' | tee "$O/ergebnis.txt"
+ui > "$O/u.xml"; grep -oP '(text|content-desc)="[^"]*(Butter|Milch)[^"]*"' "$O/u.xml" | tee -a "$O/ergebnis.txt"; echo "Preise oder Märkte: $(grep -cE '€|ALDI|EDEKA|Preis' "$O/u.xml")" | tee -a "$O/ergebnis.txt"; rm "$O/u.xml"
 adb logcat -d | grep -E 'Haushalt|E AndroidRuntime|CONSOLE' | tail -80 > "$O/log.txt"
 true
