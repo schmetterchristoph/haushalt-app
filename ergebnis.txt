@@ -1,0 +1,10 @@
+vorher versionName=1.0.1
+Running job [FORCED]
+Meldungen nach Prüfung 1: 1
+Running job [FORCED]
+Meldungen nach Prüfung 2: 1
+Meldungen nach dem Antippen: 0
+nicht gefunden: Haushalt
+nach Erlaubnis und Zurück: versionName=1.0.2
+vorne:     topResumedActivity=ActivityRecord{3281853 u0 de.schmetter.haushalt/.MainActivity t9}
+Eintrag erhalten
