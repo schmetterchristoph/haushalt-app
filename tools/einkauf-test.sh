@@ -17,6 +17,12 @@ eingabe; adb shell input text "Butter"; sleep 5; shot 3-tippen; adb shell input 
 adb shell input text "Milch"; sleep 1; adb shell input keyevent 66; sleep 6; shot 4-liste
 adb shell input keyevent 4; sleep 2; shot 5-liste; tap "Butter(?! abhaken)[^\"]*"; sleep 3; shot 6-artikel
 tap "Fertig"; sleep 1
+# Quittung aus der Galerie: Butter und Milch bekommen Preise, der Rest bleibt ohne Artikel
+adb push tools/quittung.png /sdcard/Pictures/q.png >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/q.png >/dev/null; sleep 3
+tap "Quittung scannen"; sleep 2; shot 5b-quittung; tap "Aus der Galerie"; sleep 5; tap "(?i)(photo taken[^\"]*|q.png)"
+for t in 1 2 3 4 5 6; do sleep 4; ui | grep -q "Preise übernehmen" && break; done; shot 5c-zugeordnet; ui | grep -oP '(text|content-desc)="[^"]*(€|Posten)[^"]*"' | tee -a "$O/ergebnis.txt"
+tap "Preise übernehmen"; sleep 3; shot 5d-preise; echo "Im Wagen mit Preis: $(ui | grep -c '€')" | tee -a "$O/ergebnis.txt"; adb shell rm /sdcard/Pictures/q.png
+for w in Butter Milch; do tap "$w abhaken"; sleep 1; done; shot 5e-wieder
 adb shell input keyevent 4; sleep 1; ui | grep -q '"Eintragen"' || tap "Einkaufszettel"
 # Das Menü steht direkt links neben dem Plus-Knopf.
 ui > "$O/menue.xml"; b=$(grep -oP '(text|content-desc)="Eintragen"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' "$O/menue.xml" | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b

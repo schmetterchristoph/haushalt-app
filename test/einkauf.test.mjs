@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as W from '../app/src/main/assets/www/waren.js';
+import * as B from '../app/src/main/assets/www/bon.js';
 const k = W.keyOf, eq = assert.deepEqual;
 
 test('Zahlen in der Suche sind nie eine Menge', () => {
@@ -50,4 +51,19 @@ test('Foto zum Artikel: gleicher Name, letztes Wort, Tippfehler', () => {
 test('Artikel mit eigenem Foto werden zuerst vorgeschlagen', () => {
   const w = [{ key: k('Zahnpasta, perlweiß'), name: 'Zahnpasta, perlweiß', b: [] }, { key: k('Honig vom Imker Hof'), name: 'Honig vom Imker Hof', b: [] }], f = w.map(x => ({ ...x, foto: true }));
   eq(W.suggestOne('zahnp', w), 'Zahnpasta'); eq(W.suggestOne('zahnp', f), 'Zahnpasta, perlweiß'); eq(W.suggestOne('hon', f), 'Honig vom Imker Hof'); eq(W.suggestOne('honig', f), 'Honig vom Imker Hof'); eq(W.suggestOne('honig', [{ key: k('Waldhonig'), name: 'Waldhonig', b: [], foto: true }]), 'Waldhonig'); eq(W.suggestOne('milch', [{ key: k('Milchreis'), name: 'Milchreis', b: [], foto: true }]), 'Milch');
+});
+test('Quittung: schiefe Spalten werden zu Zeilen, Preise, Mengen und Summe stimmen', () => {
+  const src = [['ALDI SÜD', ''], ['100817 Topa 4lg. 10x200', '4,85 B'], ['549571 Bio H-Milch NL 1L', '1,15 A'], ['229396 Bananen Bio lose', '2,40 A'], ['1,208 kg x 1,99 EUR/kg', ''], ['549571 Bio H-Milch NL 1L', '1,l5 A'], ['Rabatt 20%', '-0,15'], ['Pfand', '0,25 A'], ['SUMME', '9,65'], ['Karte', '9,65']];
+  for (const a of [0, .06, Math.PI / 2]) {
+    const at = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], parts = src.flatMap(([n, c], i) => [[n, 100, n.length * 17], ...(c ? [[c, 800, 110]] : [])].map(([t, x, w]) => [t, ...at(x, i * 40), ...at(x + w, i * 40), 30])).reverse();
+    const r = B.parse(B.toRows(parts)); eq([r.st, r.sum], ['aldi', 965]); eq(r.l.map(e => [e.name, e.n, e.c]), [['Topa 4lg. 10x200', 1, 485], ['Bio H-Milch NL 1L', 2, 215], ['Bananen Bio lose', 1, 240]]);
+  }
+  eq(B.parse(['EDEKA Muster', '2 x 1,29', 'Gouda jung 2,58 A', 'Brot 1,99', '3 Stk x 0,50 1,50', 'Joghurt 1,50 A', 'zu zahlen EUR 6,07']).l.map(e => [e.name, e.n, e.c]), [['Gouda jung', 2, 258], ['Brot', 1, 199], ['Joghurt', 3, 150]]); eq(B.parse(['nichts', '']).l, []);
+});
+test('Quittung: Abkürzungen und Marken finden den Artikel, Unsicheres bleibt ohne', () => {
+  const arts = s => s.split(',').map(name => ({ key: k(name), name })), run = (names, s) => B.assign(names.map(name => ({ name, k: B.nameKey(name), c: 1, n: 1 })), s).map(e => e.key);
+  const l = ['Topa 4lg. 10x200', 'Champ. Braun 400g', 'Bio-Kart. 1.5kg', 'Bio Tom. passiert', 'Bio-Rd Hackfl. 5%', 'F&G Rind Roulade', 'Schinken-Lyoner', 'Bio Farm. Schinken', 'Haferdrink B. 1l', 'Bio H-Milch NL 1L'];
+  eq(run(l, arts('Toilettenpapier,Champignons,Kartoffeln,Passierte Tomaten,Hackfleisch,Rouladen,Wurst,Schinken,Hafermilch,Milch')), ['Toilettenpapier', 'Champignons', 'Kartoffeln', 'Passierte Tomaten', 'Hackfleisch', 'Rouladen', 'Wurst', 'Schinken', 'Hafermilch', 'Milch'].map(k));
+  eq(run(['Bio Tom. passiert', 'Haferdrink B. 1l', 'F&G Rind Roulade', 'Kokosmilch', 'Milch Schokolade', 'Erdnussbutter', 'Backpapier', 'Milchreis', 'Kaffeebohnen'], arts('Tomaten,Milch,Rinderhackfleisch,Butter,Toilettenpapier,Reis,Bohnen,Eis')), Array(9).fill(''));
+  eq(run(['HF3 XY Spez.'], [{ key: 'schnitzel', name: 'Schnitzel', q: [B.nameKey('HF3 XY Spez.')] }]), ['schnitzel']);
 });

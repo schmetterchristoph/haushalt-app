@@ -28,8 +28,8 @@ export const CATALOG = {
 };
 
 // ---------- Namen vergleichen ----------
-const fold = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const stem = w => (w === 'eier' ? 'ei' : w.length > 4 ? w.replace(/(en|er|n|e|s)$/, '') : w);
+export const fold = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const stem = w => (w === 'eier' ? 'ei' : w.length > 4 ? w.replace(/(en|er|n|e|s)$/, '') : w);
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 export const keyOf = name => words(name).map(stem).join(' ');
 const KNOWN = new Map(); for (const [a, l] of Object.entries(CATALOG)) for (const n of l.split(',')) KNOWN.set(keyOf(n), { name: n, aisle: a });
@@ -82,6 +82,7 @@ export function amtText(l = []) {
 // ---------- Lernen ----------
 const DAY = 864e5, dayNo = iso => Math.round(Date.parse(iso + 'T12:00:00Z') / DAY);
 const middle = l => { const s = [...l].sort((a, b) => a - b); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+export const dayBefore = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') - n * DAY).toISOString().slice(0, 10);
 export const wareId = key => 'ware-' + hash(key);
 export const itemId = key => 'kauf-' + hash(key);
 /** Merkt sich einen Einkaufstag (oder nimmt ihn zurück). Höchstens 40 je Artikel. */
@@ -103,7 +104,7 @@ export function forecast(wares, onList, today, max = 8) {
 // Andere Wörter für dieselbe Sache
 const ALIAS = { Klopapier: 'Toilettenpapier', 'WC-Papier': 'Toilettenpapier', Haushaltsrolle: 'Küchenrolle', Küchenpapier: 'Küchenrolle', Zewa: 'Küchenrolle', Tempos: 'Taschentücher', Spüli: 'Spülmittel', Zahncreme: 'Zahnpasta', Pampers: 'Windeln', Gehacktes: 'Hackfleisch', Semmeln: 'Brötchen', Schlagsahne: 'Sahne', Selters: 'Mineralwasser', Müllsäcke: 'Müllbeutel', Maizena: 'Speisestärke', Tabs: 'Spülmaschinentabs' };
 /** Tippfehler zwischen q und dem Anfang von w. Vertauschte Nachbarn zählen als einer. */
-function slips(q, w) {
+export function slips(q, w) {
   let pp = null, p = Array.from({ length: w.length + 1 }, (_, i) => i);
   for (let i = 1; i <= q.length; i++) {
     const c = [i]; for (let j = 1; j <= w.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (q[i - 1] === w[j - 1] ? 0 : 1)); if (pp && j > 1 && q[i - 1] === w[j - 2] && q[i - 2] === w[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1); }

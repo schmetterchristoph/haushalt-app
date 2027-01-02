@@ -2,11 +2,12 @@
 // Datensätze im gemeinsamen Bestand: kauf (Zettel, st = Markt), ware (Gelerntes je Artikel, st = zuletzt gewählter Markt), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
 import * as W from './waren.js';
 import { photo } from './bild.js';
+import * as B from './bon.js';
 import { icon, shrink } from './todo.js';
 
 export function createShop(x) {
-  const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid, N, pics, chooseFile } = x;
-  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', find = '', press = null, swallow = 0;
+  const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid, N, pics, chooseFile, eur } = x;
+  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', find = '', press = null, swallow = 0, bon = null, reading = false;
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
   const names = () => new Map([...by('kauf'), ...by('ware')].map(r => [r.key, r.name]));
@@ -34,7 +35,7 @@ export function createShop(x) {
   function setStore(i, st) { put({ ...i, st }, learn(i.key, i.name, { st })); }
   function tick(id) {
     const i = get(id, 'kauf'); if (!i) return; const done = !i.done, day = done ? today() : i.day || today();
-    put({ ...i, done: done ? Date.now() : 0, day: done ? day : '' }, learn(i.key, i.name, w => W.bought(w, day, done)));
+    put({ ...i, done: done ? Date.now() : 0, day: done ? day : '', ...(i.p ? { p: 0 } : {}) }, learn(i.key, i.name, w => W.bought(w, day, done)));
   }
   // Abgehaktes von gestern räumt die App selbst weg.
   function tidy() { const old = items().filter(i => i.done && Date.now() - i.done > 18 * 36e5); if (old.length) finish(old); const lim = W.weekOf(today(), -26)[0], ol = plans().filter(p => p.day < lim); if (ol.length) del(...ol.map(p => p.id)); }
@@ -47,7 +48,7 @@ export function createShop(x) {
 
   function row(i) {
     const sub = [i.done && W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
-    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}">${thumb(i.key)}<span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
+    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}">${thumb(i.key)}<span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>${i.done && i.p ? `<em class="kp">${eur(i.p)}</em>` : ''}</button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
   }
   function group(l, st) {
     const m = new Map(W.aisleOrder(wayOf(st)).map(a => [a, []])); for (const i of l) m.get(aisle(i.key, i.name)).push(i);
@@ -56,9 +57,43 @@ export function createShop(x) {
   function list() {
     const all = items(), openL = all.filter(i => !i.done), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), on = new Set(all.map(i => i.key)), nm = names();
     const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${thumb(s.w.key, icon('add'))}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
-    if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
+    if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>${bonBtn()}`;
     const parts = Object.keys(W.STORES).map(st => [st, openL.filter(i => stOf(i) === st)]).filter(e => e[1].length);
-    return `<label class="kfind">${icon('search')}<input id="k-find" type="text" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Auf dem Zettel suchen" aria-label="Auf dem Zettel suchen" value="${esc(find)}"><button id="k-clear" data-a="kclear" aria-label="Suche leeren" hidden>×</button></label><p id="k-hits" class="soft tnone" role="status" hidden></p>` + sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}`;
+    return `<label class="kfind">${icon('search')}<input id="k-find" type="text" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Auf dem Zettel suchen" aria-label="Auf dem Zettel suchen" value="${esc(find)}"><button id="k-clear" data-a="kclear" aria-label="Suche leeren" hidden>×</button></label><p id="k-hits" class="soft tnone" role="status" hidden></p>` + sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small>${done.some(i => i.p) ? `<em class="kp">${eur(done.reduce((s, i) => s + (i.p || 0), 0))}</em>` : ''}</h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}${bonBtn()}`;
+  }
+
+  // ---------- Quittung ----------
+  // Gelesen wird auf dem Handy. Zur Wahl stehen die Artikel auf dem Zettel und was in den letzten Tagen gekauft wurde.
+  const bonArts = () => {
+    const from = W.dayBefore(today(), 3), on = new Map(items().map(i => [i.key, { key: i.key, name: i.name, now: !!i.done, q: ware(i.key)?.q }]));
+    for (const w of wares()) if (!on.has(w.key) && (w.b || []).some(d => d >= from)) on.set(w.key, { key: w.key, name: w.name, now: true, q: w.q }); return [...on.values()];
+  };
+  const bonBtn = () => (N && (items().length || bonArts().length) ? `<button class="btn alt kbon" data-a="kbon">${icon('cam')}Quittung scannen</button>` : '');
+  const bonPick = `<button class="btn" data-a="kbonpic" data-v="cam">Mit der Kamera</button><button class="btn alt" data-a="kbonpic" data-v="gal">Aus der Galerie</button>`;
+  const bonStart = why => sheet('Quittung scannen', `<p>${why || 'Legt die Quittung glatt hin und fotografiert sie gerade von oben, möglichst nah. Die App liest die Preise und ordnet sie euren Artikeln zu.'}</p>${bonPick}`);
+  function bonRead() { reading = true; sheet('Quittung scannen', '<p role="status">Die Quittung wird gelesen …</p>', { close: () => { reading = false; } }); }
+  function bonText(d) {
+    if (!reading) return; reading = false; const r = B.parse(B.toRows(d?.l || [])); if (!r.l.length) return bonStart('Auf dem Foto waren keine Preise zu erkennen. Versucht es noch einmal mit mehr Licht und etwas näher dran.');
+    bon = { ...r, l: B.assign(r.l, bonArts()) }; bonSheet();
+  }
+  const bonRow = (e, n, name) => `<button class="hv" data-a="kbonrow" data-v="${n}"><span><b>${esc(name || e.name)}</b>${name || e.n > 1 ? `<small>${esc([name && e.name, e.n > 1 && `${e.n} Stück`].filter(Boolean).join(', '))}</small>` : ''}</span><em>${eur(e.c)}</em></button>`;
+  function bonSheet() {
+    const nm = names(), l = bon.l.map((e, n) => [e, n]), yes = l.filter(([e]) => e.key), no = l.filter(([e]) => !e.key);
+    sheet(bon.st ? `Quittung ${storeName(bon.st)}` : 'Quittung', `<p class="soft">${yes.length ? 'Stimmt etwas nicht, tippt es an. Die App merkt sich eure Korrektur.' : 'Zu keinem eurer Artikel passte ein Preis sicher. Ihr könnt sie selbst zuordnen.'}</p>${yes.map(([e, n]) => bonRow(e, n, nm.get(e.key))).join('')}${no.length ? `<details class="kbno" ${yes.length && !bon.rest ? '' : 'open'}><summary>${no.length === 1 ? '1 Posten' : `${no.length} Posten`} ohne Artikel</summary>${no.map(([e, n]) => bonRow(e, n)).join('')}</details>` : ''}${yes.length ? '<div class="stick"><button class="btn" data-a="kbonok">Preise übernehmen</button></div>' : ''}`);
+  }
+  function bonRowSheet(n) {
+    const e = bon.l[n], l = bonArts().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    sheet('Welcher Artikel ist das?', `<p><b>${esc(e.name)}</b>, ${eur(e.c)}</p>${[['', 'Keiner davon'], ...l.map(a => [a.key, a.name])].map(([k, t]) => `<button class="hv ${k === e.key ? 'on' : ''}" data-a="kbonset" data-id="${n}" data-v="${esc(k)}" aria-pressed="${k === e.key}"><i>${icon('check')}</i><span><b>${esc(t)}</b></span></button>`).join('')}`);
+  }
+  function bonSave() {
+    const sum = new Map(), nm = names(), ups = []; for (const e of bon.l) if (e.key) { const o = sum.get(e.key) || { c: 0, n: 0, q: [] }; o.c += e.c; o.n += e.n; if (e.man) o.q.push(e.k); sum.set(e.key, o); }
+    // Eine Korrektur gilt auch künftig: Der Name auf der Quittung gehört dann nur noch zu diesem Artikel.
+    const fixed = new Set(bon.l.filter(e => e.man).map(e => e.k)); for (const w of wares()) if (!sum.has(w.key) && w.q?.some(q => fixed.has(q))) ups.push({ ...w, q: w.q.filter(q => !fixed.has(q)) });
+    for (const [key, o] of sum) {
+      const i = get(W.itemId(key), 'kauf'), day = i?.day || today(); if (i) ups.push({ ...i, p: o.c, done: i.done || Date.now(), day });
+      ups.push(learn(key, nm.get(key), w => ({ ...(i && !i.done ? W.bought(w, day) : {}), pr: { c: Math.round(o.c / o.n), st: bon.st, d: today() }, q: [...(w.q || []).filter(q => !fixed.has(q)), ...o.q].slice(-12) })));
+    }
+    put(...ups); bon = null; closeSheet(); toast(sum.size === 1 ? 'Ein Preis eingetragen.' : `Preise für ${sum.size} Artikel eingetragen.`);
   }
 
   // ---------- Gerichte ----------
@@ -118,7 +153,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   // ---------- Artikel ----------
   function itemSheet(id) {
     const i = get(id, 'kauf'); if (!i) return; open = { id };
-    sheet(i.name, `<div class="kpw"><div class="kpic" id="k-pic"></div><button class="x" id="k-picx" data-a="kpicdel" aria-label="Eigenes Bild entfernen" hidden>×</button><div class="kph"><button data-a="kpic" data-v="cam">${icon('cam')}Kamera</button><button data-a="kpic" data-v="gal">${icon('pic')}Galerie</button></div></div><label class="f">Name<input id="k-name" autocomplete="off" enterkeyhint="done" maxlength="120" value="${esc(i.name)}"></label><div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
+    sheet(i.name, `<div class="kpw"><div class="kpic" id="k-pic"></div><button class="x" id="k-picx" data-a="kpicdel" aria-label="Eigenes Bild entfernen" hidden>×</button><div class="kph"><button data-a="kpic" data-v="cam">${icon('cam')}Kamera</button><button data-a="kpic" data-v="gal">${icon('pic')}Galerie</button></div></div><label class="f">Name<input id="k-name" autocomplete="off" enterkeyhint="done" maxlength="120" value="${esc(i.name)}"></label><div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>${ware(i.key)?.pr ? `<p class="soft s">Zuletzt ${eur(ware(i.key).pr.c)}${ware(i.key).pr.st ? ` bei ${storeName(ware(i.key).pr.st)}` : ''}, am ${dShort(ware(i.key).pr.d)}</p>` : ''}
 <button class="btn" data-a="kitemok">Fertig</button><button class="btn bad" data-a="kdel" data-id="${esc(id)}">Vom Zettel nehmen</button>`, { close: () => { readItem(); open = null; } });
     drawPic(i);
   }
@@ -142,6 +177,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   }
   /** Fertiges Foto von Kamera oder Galerie. Gehört es keinem Artikel, ist ToDo zuständig. */
   function takePhoto(o, startup) {
+    if (o.t === 'bon') { if (startup) { x.show(); tab = 'liste'; meal = null; render(); } bonRead(); return true; }
     if (!/^ware/.test(o.t)) return false;
     const w = [...items(), ...wares()].find(r => owner(r.key) === o.t), id = uid('p');
     if (!w || !o.data || !pics.save(id, o.data)) { toast('Das Bild ließ sich nicht einfügen.'); return true; }
@@ -228,6 +264,8 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     kitemok: closeSheet, kdel: e => { open = null; del(e.id); closeSheet(); toast('Vom Zettel genommen.'); },
     kfin: () => sheet('Einkauf abschließen', `<p>Das Abgehakte verschwindet vom Zettel. Was offen ist, bleibt stehen.</p><label class="f">Bezahlt in Euro (freiwillig)<input id="k-sum" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft s">Mit Betrag trägt die App den Einkauf bei „Haushalt“ ein. Bezahlt ihr mit Karte und lest das Konto ein, lasst das Feld leer.</p><button class="btn" data-a="kfinok">Fertig</button>`),
     kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), st = [...new Set(l.map(stOf))]; if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: st.length === 1 ? storeName(st[0]) : 'Einkauf', cat: st.join() === 'rossmann' ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
+    kbon: () => bonStart(), kbonpic: e => (e.v === 'cam' ? N.capture('bon') : N.pick('bon')), kbonrow: e => bonRowSheet(+e.v), kbonok: bonSave,
+    kbonset: e => { const o = bon.l[+e.id]; if (o.key !== e.v) { o.key = e.v; o.man = true; bon.rest = !e.v; } bonSheet(); },
     kmpick: e => { picked.has(e.id) ? picked.delete(e.id) : picked.set(e.id, get(e.id, 'gericht')?.p || 2); render(); }, kmp: e => { picked.set(e.id, Math.max(1, picked.get(e.id) + +e.v)); render(); },
     kmnew: () => { const id = uid('g'); put({ id, k: 'gericht', name: 'Neues Gericht', p: 2, z: [] }); tab = 'gerichte'; meal = id; $('#nav').innerHTML = ''; render(); top(); $('#k-mname').focus(); $('#k-mname').select(); },
     kmedit: e => { meal = e.id; $('#nav').innerHTML = ''; render(); top(); }, kback: () => { flush(); meal = null; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
@@ -260,7 +298,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
   return {
-    draw, actions, flush, takePhoto, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
+    draw, actions, flush, takePhoto, bonText, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
     back: () => { if (held) { held = ''; draw(); return true; } if (typing) { typing = ''; $('#nav').innerHTML = composer(); return true; } if (meal) { actions.kback(); return true; } if (tab !== 'liste') { actions.ktab({ v: 'liste' }); return true; } return false; },
     preview: () => { const o = items().filter(i => !i.done); return { heute: plans().filter(p => p.day === today()).sort((a, b) => a.at - b.at).map(p => mealOf(p)?.name || p.name).join(', '), n: o.length, any: items().length, top: o.sort((a, b) => b.at - a.at).slice(0, 3).map(i => i.name) }; },
   };

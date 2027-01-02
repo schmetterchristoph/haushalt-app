@@ -98,6 +98,7 @@ window.onNative = (type, d) => {
   if (type === 'http') bank.http(d);
   if (type === 'bank') bank.back();
   if (type === 'photo') todo.takePhotos();
+  if (type === 'bon') shop.bonText(d);
   if (type === 'open') todo.openFromPhone();
   if (type === 'chk') { updAt = 0; checkUpdate(); }
   if (type === 'notify') soft();
@@ -456,7 +457,7 @@ const A = {
 };
 todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, otherPhoto: (o, startup) => shop.takePhoto(o, startup), show: () => { area = 'todo'; } });
 bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver });
-shop = createShop({ $, esc, S: () => S, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, dShort, N, pics, chooseFile, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
+shop = createShop({ $, esc, S: () => S, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, dShort, N, pics, chooseFile, eur, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
 Object.assign(A, todo.actions, bank.actions, shop.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();

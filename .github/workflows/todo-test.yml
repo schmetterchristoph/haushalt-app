@@ -5,6 +5,8 @@ on:
     branches: [todo-test]
 permissions:
   contents: write
+env:
+  EMULATOR: 1
 jobs:
   bauen:
     runs-on: ubuntu-latest

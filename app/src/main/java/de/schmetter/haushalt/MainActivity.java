@@ -13,6 +13,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
+import android.graphics.Point;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,6 +40,11 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.exifinterface.media.ExifInterface;
 import androidx.webkit.WebViewAssetLoader;
 
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -63,7 +69,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int FILES = 1, EXPORT = 2, CAMERA = 4, PHOTO = 5, GALLERY = 6, NOTIFY = 7;
-    private static final int PIC_SIZE = 1600;
+    private static final int PIC_SIZE = 1600, BON_SIZE = 3600;
 
     private WebView web;
     private ValueCallback<Uri[]> chooser;
@@ -308,7 +314,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) i = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*");
         else i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
         // Aufgaben können viele Bilder haben, ein Artikel vom Einkaufszettel nur eins.
-        if (!todo.startsWith("ware")) {
+        if (!todo.startsWith("ware") && !todo.equals("bon")) {
             if (Build.VERSION.SDK_INT >= 33) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit());
             else i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         }
@@ -364,28 +370,7 @@ public class MainActivity extends Activity {
     /** Verkleinert ein Bild auf handliche Größe, richtig gedreht. Null, wenn es nicht lesbar ist. */
     private static String jpeg(byte[] in) {
         try {
-            Bitmap b;
-            if (Build.VERSION.SDK_INT >= 28) {
-                b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(in)), (d, info, s) -> {
-                    d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                    int w = info.getSize().getWidth(), h = info.getSize().getHeight();
-                    float k = Math.min(1f, (float) PIC_SIZE / Math.max(w, h));
-                    d.setTargetSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
-                });
-            } else {
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(in, 0, in.length, o);
-                o.inJustDecodeBounds = false;
-                o.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / PIC_SIZE)));
-                b = BitmapFactory.decodeByteArray(in, 0, in.length, o);
-                int turn = new ExifInterface(new ByteArrayInputStream(in)).getRotationDegrees();
-                if (b != null && turn != 0) {
-                    Matrix m = new Matrix();
-                    m.postRotate(turn);
-                    b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
-                }
-            }
+            Bitmap b = bitmap(in, PIC_SIZE);
             if (b == null) return null;
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             b.compress(Bitmap.CompressFormat.JPEG, 82, out);
@@ -394,6 +379,61 @@ public class MainActivity extends Activity {
         } catch (Exception | OutOfMemoryError e) {
             Log.e("Haushalt", "Bild nicht lesbar", e);
             return null;
+        }
+    }
+
+    /** Bild, richtig gedreht, längste Seite höchstens max Punkte. */
+    private static Bitmap bitmap(byte[] in, int max) throws IOException {
+        Bitmap b;
+        if (Build.VERSION.SDK_INT >= 28) {
+            b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(in)), (d, info, s) -> {
+                d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                float k = Math.min(1f, (float) max / Math.max(w, h));
+                d.setTargetSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+            });
+        } else {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(in, 0, in.length, o);
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / max)));
+            b = BitmapFactory.decodeByteArray(in, 0, in.length, o);
+            int turn = new ExifInterface(new ByteArrayInputStream(in)).getRotationDegrees();
+            if (b != null && turn != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(turn);
+                b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+            }
+        }
+        return b;
+    }
+
+    /** Liest den Text einer Quittung auf dem Handy (ML Kit, Modell in der App). Die Oberfläche bekommt je Textstück [Text, linke Mitte x und y, rechte Mitte x und y, Höhe]. */
+    private void readBon(byte[] in) {
+        try {
+            Bitmap b = bitmap(in, BON_SIZE);
+            if (b == null) throw new IOException("kein Bild");
+            TextRecognizer r = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            r.process(InputImage.fromBitmap(b, 0)).addOnCompleteListener(t -> {
+                r.close();
+                if (!t.isSuccessful()) Log.e("Haushalt", "Quittung nicht lesbar", t.getException());
+                JSONArray l = new JSONArray();
+                try {
+                    if (t.isSuccessful()) for (Text.TextBlock k : t.getResult().getTextBlocks()) for (Text.Line z : k.getLines()) {
+                        Point[] p = z.getCornerPoints(); // oben links, oben rechts, unten rechts, unten links
+                        if (p == null || p.length < 4) continue;
+                        l.put(new JSONArray().put(z.getText()).put((p[0].x + p[3].x) / 2).put((p[0].y + p[3].y) / 2).put((p[1].x + p[2].x) / 2).put((p[1].y + p[2].y) / 2)
+                            .put(Math.round(Math.hypot(p[3].x - p[0].x, p[3].y - p[0].y))));
+                    }
+                    js("bon", new JSONObject().put("l", l));
+                } catch (Exception e) {
+                    js("bon", null);
+                }
+            });
+        } catch (Exception | OutOfMemoryError e) {
+            Log.e("Haushalt", "Quittung nicht lesbar", e);
+            js("bon", null);
         }
     }
 
@@ -642,7 +682,9 @@ public class MainActivity extends Activity {
             Arrays.sort(l);
             String data = null;
             try (InputStream in = new FileInputStream(l[0])) {
-                data = jpeg(readAll(in, 100_000_000));
+                byte[] raw = readAll(in, 100_000_000);
+                if (l[0].getName().startsWith("bon")) new Thread(() -> readBon(raw)).start();
+                else data = jpeg(raw);
             } catch (IOException ignored) {
             }
             l[0].delete();
