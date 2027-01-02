@@ -30,7 +30,7 @@ tap "Zahnpasta"; sleep 6; shot 6d3-bild; adb shell input keyevent 4; sleep 2
 b=$(ui | grep -oP 'class="android.widget.EditText"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; adb shell input text "butt"; sleep 2; shot 6d4-suche
 echo "Suche butt: Butter $(ui | grep -c 'text="Butter"'), Milch $(ui | grep -c 'text="Milch"')" | tee -a "$O/ergebnis.txt"; adb shell input keyevent 4; sleep 1; tap "Suche leeren"; adb shell input keyevent 4; sleep 1; ui | grep -q '"Eintragen"' || tap "Einkaufszettel"
 # Fotos erst beim Antippen: ausgesucht bei Wikimedia, über die Wikipedia-Suche, ohne Treffer
-n=0; for w in "Spinat" "Klebeband" "Xyzqwk"; do n=$((n + 1)); eingabe; adb shell input text "$w"; sleep 1; adb shell input keyevent 66; sleep 2; adb shell input keyevent 4; sleep 2; tap "$w"; sleep 7; shot "6f$n-foto"; echo "$w: $(ui | grep -c 'Wikimedia Commons')" | tee -a "$O/ergebnis.txt"; tap "Fertig"; sleep 1; done
+n=0; for w in "Spinat" "Klebeband" "Gurke" "Bananen" "Xyzqwk"; do n=$((n + 1)); eingabe; adb shell input text "$w"; sleep 1; adb shell input keyevent 66; sleep 2; adb shell input keyevent 4; sleep 2; tap "$w"; for t in 1 2 3 4 5; do sleep 3; f=$(ui | grep -c 'Wikimedia Commons'); [ "$f" = 0 ] || break; done; shot "6f$n-foto"; echo "$w: $f (Runde $t)" | tee -a "$O/ergebnis.txt"; tap "Fertig"; sleep 1; done
 # Eigenes Bild: beim Anlegen mit der Kamera, danach aus der Galerie ersetzt
 pics() { adb shell "ls /data/data/$P/files/pics" 2>/dev/null | grep -c jpg; }
 eingabe; adb shell input text "Honig"; sleep 2; shot 7a-anlegen; tap "Mit Foto"; sleep 3; tap "(?i)(while using the app|allow|only this time)"; sleep 6; shot 7b-kamera

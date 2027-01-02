@@ -132,7 +132,9 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     box.innerHTML = `<span>${W.AISLES[aisle(i.key, i.name)][1]}</span>${own && !have ? '<small>Bild kommt noch vom anderen Handy</small>' : ''}`;
     if (have) return set(pics.url(own.id), '').catch(() => {});
     // Ohne passendes Foto oder ohne Netz bleibt das Zeichen der Abteilung stehen.
-    if (!own) photo(i.name).then(p => p && !ownPics(i.key).length && set(p.url, p.credit)).catch(() => {});
+    const online = () => photo(i.name).then(p => p && !ownPics(i.key).length && set(p.url, p.credit));
+    // Hakt das Netz, gibt es einen zweiten Versuch, solange der Artikel offen ist.
+    if (!own) online().catch(e => { console.warn('Foto', String(e)); setTimeout(() => { if (open?.id === i.id && $('#k-pic')) online().catch(e => console.warn('Foto', String(e))); }, 2000); });
   }
   function shoot(key, how) {
     const t = owner(key); if (N) return how === 'cam' ? N.capture(t) : N.pick(t);
