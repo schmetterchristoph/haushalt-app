@@ -127,7 +127,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   const thumb = (key, other = '') => { const p = ownPics(key)[0]; return p && pics.list().includes(p.id) ? `<img class="kth" src="${pics.url(p.id)}" alt="" decoding="async">` : other; };
   function drawPic(i) {
     const box = $('#k-pic'); if (!box) return; const own = ownPics(i.key)[0], have = own && pics.list().includes(own.id);
-    const set = (url, credit) => { const im = new Image(); im.src = url; im.alt = i.name; return im.decode().then(() => { const e = $('#k-pic'); if (!e || open?.id !== i.id) return; const c = document.createElement('small'); c.textContent = credit; e.classList.toggle('own', !credit); e.replaceChildren(im, ...(credit ? [c] : [])); }); };
+    const set = (url, credit) => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = url; im.alt = i.name; return im.decode().then(() => { const e = $('#k-pic'); if (!e || open?.id !== i.id) return; const c = document.createElement('small'); c.textContent = credit; e.classList.toggle('own', !credit); e.replaceChildren(im, ...(credit ? [c] : [])); }); };
     $('#k-picx').hidden = !own; box.classList.remove('own');
     box.innerHTML = `<span>${W.AISLES[aisle(i.key, i.name)][1]}</span>${own && !have ? '<small>Bild kommt noch vom anderen Handy</small>' : ''}`;
     if (have) return set(pics.url(own.id), '').catch(() => {});
