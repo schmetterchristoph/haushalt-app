@@ -1,0 +1,31 @@
+01-02 08:10:00.557   480   533 D PackageInstallerSession: Marking session 433321132 as applied
+01-02 08:10:00.639   480  2038 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+01-02 08:10:00.815   480   511 I ActivityManager: Start proc 3959:de.schmetter.haushalt/u0a174 for next-top-activity {de.schmetter.haushalt/de.schmetter.haushalt.MainActivity}
+01-02 08:10:02.472   480   511 I ActivityManager: Start proc 4017:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 08:10:03.625   480   499 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +2s933ms
+01-02 08:10:04.110  3959  4113 I Haushalt: Updateprüfung: 2, hier 1
+01-02 08:10:09.337  4194  4194 D nativeloader: Configuring classloader-namespace-shared for other apk /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk. target_sdk_version=33, uses_libraries=, library_path=/system/priv-app/GooglePackageInstaller/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user_de/0/com.google.android.packageinstaller:/system/priv-app/GooglePackageInstaller:/system/lib64:/system_ext/lib64
+01-02 08:10:25.644   480  2246 I ActivityManager: Killing 3959:de.schmetter.haushalt/u0a174 (adj 101): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+01-02 08:10:25.735   480  2252 W ActivityTaskManager: Force removing ActivityRecord{73af5bc u0 de.schmetter.haushalt/.MainActivity} t9}: app died, no saved state
+01-02 08:10:31.608   480   510 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle
+01-02 08:10:31.608   480   510 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+01-02 08:10:36.675   480  5494 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle
+01-02 08:10:36.675   480  5494 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.pm.PackageInstallerService$Lifecycle took to complete: 0ms
+01-02 08:10:40.557   480   511 I ActivityManager: Start proc 5724:de.schmetter.haushalt/u0a174 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+01-02 08:11:03.664   480  1059 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+01-02 08:11:04.977   480   511 I ActivityManager: Start proc 6265:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 08:11:05.770   480   499 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +2s70ms
+01-02 08:11:36.069  5724  6730 I Haushalt: Updateprüfung: 2, hier 1
+01-02 08:11:48.106  5724  6917 I Haushalt: Updateprüfung: 2, hier 1
+01-02 08:12:05.111   480  1608 I ActivityTaskManager: START u0 {act=update flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 10174
+01-02 08:12:54.507   480   510 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=-1: installPackageLI
+01-02 08:12:54.511   480   510 I ActivityManager: Killing 5724:de.schmetter.haushalt/u0a174 (adj 0): stop de.schmetter.haushalt due to installPackageLI
+01-02 08:12:54.561   480   510 W ActivityTaskManager: Force removing ActivityRecord{a5f2312 u0 de.schmetter.haushalt/.MainActivity} t10 f}}: app died, no saved state
+01-02 08:12:54.724   480  1744 V ActivityManager: Got obituary of 5724:de.schmetter.haushalt
+01-02 08:12:55.764   480   533 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+01-02 08:12:55.851   480   533 I ActivityManager: Force stopping de.schmetter.haushalt appid=10174 user=0: pkg removed
+01-02 08:12:55.874   480   533 D PackageInstallerSession: Marking session 1571403070 as applied
+01-02 08:12:55.949   480   511 I ActivityManager: Start proc 7274:de.schmetter.haushalt/u0a174 for broadcast {de.schmetter.haushalt/de.schmetter.haushalt.Reminders}
+01-02 08:12:57.885   480  2246 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=de.schmetter.haushalt/.MainActivity} from uid 2000
+01-02 08:12:58.735   480   511 I ActivityManager: Start proc 7375:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {de.schmetter.haushalt/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 08:12:59.388   480   499 I ActivityTaskManager: Displayed de.schmetter.haushalt/.MainActivity: +1s493ms
