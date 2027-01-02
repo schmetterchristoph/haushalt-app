@@ -17,7 +17,7 @@ eingabe; adb shell input text "Butter"; sleep 5; shot 3-tippen; adb shell input 
 adb shell input text "Milch"; sleep 1; adb shell input keyevent 66; sleep 6; shot 4-liste
 adb shell input keyevent 4; sleep 2; shot 5-liste; tap "Butter(?! abhaken)[^\"]*"; sleep 3; shot 6-artikel
 tap "Fertig"; sleep 1
-adb shell input keyevent 4; sleep 1; ui | grep -q "Eintragen" || tap "Einkaufszettel"
+adb shell input keyevent 4; sleep 1; ui | grep -q '"Eintragen"' || tap "Einkaufszettel"
 # Das Menü steht direkt links neben dem Plus-Knopf.
 ui > "$O/menue.xml"; b=$(grep -oP '(text|content-desc)="Eintragen"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' "$O/menue.xml" | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b
 X=$1; Y=$((($2 + $4) / 2)); adb shell input tap $((X - 130)) $Y; sleep 3; shot 6a0-markt; tap "Rossmann"; shot 6a1-markt
@@ -28,7 +28,18 @@ echo "Mehl nach dem Löschen: $(ui | grep -c 'Mehl 1050')" | tee "$O/halten.txt"
 adb shell input tap $(($X - 130)) $Y; sleep 3; tap "Rossmann"; eingabe; adb shell input text "Zahnpasta"; sleep 3; adb shell input keyevent 66; sleep 2; adb shell input keyevent 4; sleep 2; shot 6d2-rossmann
 tap "Zahnpasta"; sleep 6; shot 6d3-bild; adb shell input keyevent 4; sleep 2
 b=$(ui | grep -oP 'class="android.widget.EditText"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 2; adb shell input text "butt"; sleep 2; shot 6d4-suche
-echo "Suche butt: Butter $(ui | grep -c 'text="Butter"'), Milch $(ui | grep -c 'text="Milch"')" | tee -a "$O/ergebnis.txt"; adb shell input keyevent 4; sleep 1; tap "Suche leeren"; adb shell input keyevent 4; sleep 1; ui | grep -q "Eintragen" || tap "Einkaufszettel"
+echo "Suche butt: Butter $(ui | grep -c 'text="Butter"'), Milch $(ui | grep -c 'text="Milch"')" | tee -a "$O/ergebnis.txt"; adb shell input keyevent 4; sleep 1; tap "Suche leeren"; adb shell input keyevent 4; sleep 1; ui | grep -q '"Eintragen"' || tap "Einkaufszettel"
+# Eigenes Bild: beim Anlegen mit der Kamera, danach aus der Galerie ersetzt
+pics() { adb shell "ls /data/data/$P/files/pics" 2>/dev/null | grep -c jpg; }
+eingabe; adb shell input text "Honig"; sleep 2; shot 7a-anlegen; tap "Mit Foto"; sleep 3; tap "(?i)(while using the app|allow|only this time)"; sleep 6; shot 7b-kamera
+for _ in 1 2; do tap "(?i)(next|got it|deny|skip|don.t allow|while using the app)"; done
+adb shell input keyevent 27; sleep 6; shot 7c-foto
+b=$(ui | grep -oP 'resource-id="[^"]*done_button"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"|content-desc="(?i:done)"[^>]*bounds="\[\d+,\d+\]\[\d+,\d+\]"' | head -1 | grep -oP '\d+,\d+\]\[\d+,\d+' | tr '][,' '   '); set -- $b; [ -n "$1" ] && adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 7; shot 7d-zurueck
+echo "Bilder nach Kamera: $(pics)" | tee -a "$O/ergebnis.txt"
+ui | grep -q "Honig" || tap "Einkaufszettel"; tap "Honig"; sleep 4; shot 7e-eigenes
+adb push "$O/1-start.png" /sdcard/Pictures/a.png >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/a.png >/dev/null; sleep 3
+tap "Galerie"; sleep 5; shot 7f-auswahl; tap "(?i)(photo taken[^\"]*|a.png)"; sleep 7; shot 7g-ersetzt; echo "Bilder nach Galerie: $(pics)" | tee -a "$O/ergebnis.txt"
+tap "Fertig"; sleep 1
 tap "Woche"; sleep 1; shot 6e-woche
 tap "Zettel"; tap "Menge Butter"; sleep 1; tap "Mehr"; tap "Mehr"; shot 6f-menge; tap "Fertig"; sleep 1; shot 6g-menge
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 6; shot 7-neustart; tap "Einkaufszettel"; sleep 3; shot 8-wieder

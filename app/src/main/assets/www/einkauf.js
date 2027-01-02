@@ -2,10 +2,10 @@
 // Datensätze im gemeinsamen Bestand: kauf (Zettel, st = Markt), ware (Gelerntes je Artikel, st = zuletzt gewählter Markt), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
 import * as W from './waren.js';
 import { photo } from './bild.js';
-import { icon } from './todo.js';
+import { icon, shrink } from './todo.js';
 
 export function createShop(x) {
-  const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid } = x;
+  const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid, N, pics, chooseFile } = x;
   let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', find = '', press = null, swallow = 0;
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
@@ -47,7 +47,7 @@ export function createShop(x) {
 
   function row(i) {
     const sub = [i.done && W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
-    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
+    return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}">${thumb(i.key)}<span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
   }
   function group(l, st) {
     const m = new Map(W.aisleOrder(wayOf(st)).map(a => [a, []])); for (const i of l) m.get(aisle(i.key, i.name)).push(i);
@@ -55,7 +55,7 @@ export function createShop(x) {
   }
   function list() {
     const all = items(), openL = all.filter(i => !i.done), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), on = new Set(all.map(i => i.key)), nm = names();
-    const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
+    const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${thumb(s.w.key, icon('add'))}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
     if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
     const parts = Object.keys(W.STORES).map(st => [st, openL.filter(i => stOf(i) === st)]).filter(e => e[1].length);
     return `<label class="kfind">${icon('search')}<input id="k-find" type="text" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Auf dem Zettel suchen" aria-label="Auf dem Zettel suchen" value="${esc(find)}"><button id="k-clear" data-a="kclear" aria-label="Suche leeren" hidden>×</button></label><p id="k-hits" class="soft tnone" role="status" hidden></p>` + sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}`;
@@ -118,14 +118,37 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   // ---------- Artikel ----------
   function itemSheet(id) {
     const i = get(id, 'kauf'); if (!i) return; open = { id };
-    sheet(i.name, `<div class="kpic" id="k-pic"><span>${W.AISLES[aisle(i.key, i.name)][1]}</span></div><label class="f">Name<input id="k-name" autocomplete="off" enterkeyhint="done" maxlength="120" value="${esc(i.name)}"></label><div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
+    sheet(i.name, `<div class="kpw"><div class="kpic" id="k-pic"></div><button class="x" id="k-picx" data-a="kpicdel" aria-label="Eigenes Bild entfernen" hidden>×</button><div class="kph"><button data-a="kpic" data-v="cam">${icon('cam')}Kamera</button><button data-a="kpic" data-v="gal">${icon('pic')}Galerie</button></div></div><label class="f">Name<input id="k-name" autocomplete="off" enterkeyhint="done" maxlength="120" value="${esc(i.name)}"></label><div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
 <button class="btn" data-a="kitemok">Fertig</button><button class="btn bad" data-a="kdel" data-id="${esc(id)}">Vom Zettel nehmen</button>`, { close: () => { readItem(); open = null; } });
-    // Ohne passendes Foto oder ohne Netz bleibt das Zeichen der Abteilung stehen.
-    photo(i.name).then(async p => {
-      if (!p) return; const im = new Image(); im.src = p.url; im.alt = i.name; await im.decode(); const e = $('#k-pic'); if (!e || open?.id !== id) return;
-      const c = document.createElement('small'); c.textContent = p.credit; e.replaceChildren(im, c); e.classList.add('on');
-    }).catch(() => {});
+    drawPic(i);
   }
+  // Eigenes Bild je Artikel, auch beim nächsten Einkauf wieder da. Es gehört zum Gelernten, nicht zum Eintrag auf dem Zettel.
+  const owner = key => W.wareId(key).replace('-', ''), ownPics = key => by('pic').filter(p => p.t === owner(key)).sort((a, b) => b.at - a.at);
+  const thumb = (key, other = '') => { const p = ownPics(key)[0]; return p && pics.list().includes(p.id) ? `<img class="kth" src="${pics.url(p.id)}" alt="" decoding="async">` : other; };
+  function drawPic(i) {
+    const box = $('#k-pic'); if (!box) return; const own = ownPics(i.key)[0], have = own && pics.list().includes(own.id);
+    const set = (url, credit) => { const im = new Image(); im.src = url; im.alt = i.name; return im.decode().then(() => { const e = $('#k-pic'); if (!e || open?.id !== i.id) return; const c = document.createElement('small'); c.textContent = credit; e.classList.toggle('own', !credit); e.replaceChildren(im, ...(credit ? [c] : [])); }); };
+    $('#k-picx').hidden = !own; box.classList.remove('own');
+    box.innerHTML = `<span>${W.AISLES[aisle(i.key, i.name)][1]}</span>${own && !have ? '<small>Bild kommt noch vom anderen Handy</small>' : ''}`;
+    if (have) return set(pics.url(own.id), '').catch(() => {});
+    // Ohne passendes Foto oder ohne Netz bleibt das Zeichen der Abteilung stehen.
+    if (!own) photo(i.name).then(p => p && !ownPics(i.key).length && set(p.url, p.credit)).catch(() => {});
+  }
+  function shoot(key, how) {
+    const t = owner(key); if (N) return how === 'cam' ? N.capture(t) : N.pick(t);
+    chooseFile('image/*', async f => { if (f[0]) takePhoto({ t, data: await shrink(f[0]).catch(() => null) }); });
+  }
+  /** Fertiges Foto von Kamera oder Galerie. Gehört es keinem Artikel, ist ToDo zuständig. */
+  function takePhoto(o, startup) {
+    if (!/^ware/.test(o.t)) return false;
+    const w = [...items(), ...wares()].find(r => owner(r.key) === o.t), id = uid('p');
+    if (!w || !o.data || !pics.save(id, o.data)) { toast('Das Bild ließ sich nicht einfügen.'); return true; }
+    const old = ownPics(w.key); put({ id, k: 'pic', t: o.t, at: Date.now() }, learn(w.key, w.name, {})); dropPics(old); render(); toast(`Bild für ${w.name} gespeichert.`);
+    const i = open && get(open.id, 'kauf'); if (i?.key === w.key) drawPic(i);
+    else if (startup && get(W.itemId(w.key), 'kauf')) { x.show(); tab = 'liste'; meal = null; render(); itemSheet(W.itemId(w.key)); }
+    return true;
+  }
+  function dropPics(l) { if (l.length) { del(...l.map(p => p.id)); l.forEach(p => pics.del(p.id)); } }
   function readItem() {
     if (!open || !$('#k-amt')) return; const i = get(open.id, 'kauf'); if (!i) return; const ups = [];
     const a = W.parseAmount($('#k-amt').value), st = $('#k-st').value, c = $('#k-cat').value, n = { ...i }, w = {};
@@ -142,6 +165,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     const old = ware(i.key), known = ware(n.key), on = get(n.id, 'kauf');
     if (on && !on.done) { n = { ...n, amts: W.addAmts(on.amts, n.amts), from: [...new Set([...(on.from || []), ...(n.from || [])])] }; toast(`${n.name} stand schon auf dem Zettel. Beides ist jetzt zusammengefasst.`); }
     if (!w.cat && old?.cat && !known && W.aisleOf(n.name) === 'sonst') w.cat = old.cat;
+    const mine = ownPics(i.key); if (mine.length) { dropPics(ownPics(n.key)); put(...mine.map(p => ({ ...p, t: owner(n.key) }))); }
     put(n, learn(n.key, n.name, { ...w, name: n.name, st: n.st || W.STORE })); del(i.id, ...(old && !old.b?.length ? [old.id] : [])); fresh = n.id;
   }
 
@@ -149,8 +173,9 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   const composer = () => `<form id="kform" class="comp" style="--c:#6dbbff"><div id="k-sug"></div><div class="line"><input id="k-new" autocomplete="off" autocorrect="off" enterkeyhint="done" maxlength="120" placeholder="${meal ? 'Welche Zutat?' : 'Artikel'}" aria-label="${meal ? 'Zutat' : 'Artikel'}" value="${esc(typing)}">${meal ? '' : `<select id="k-mkt" aria-label="Markt">${storeOpts(mkt)}</select>`}<button aria-label="Eintragen">${icon('add')}</button></div></form>`;
   // Eine Suche für Zettel und Gerichte: genau ein allgemeiner Vorschlag, ohne Marken.
   function suggest() {
-    const box = $('#k-sug'); if (!box) return; const n = W.suggestOne(typing, wares());
-    box.innerHTML = n ? `<button type="button" data-a="ktake" data-v="${esc(n)}"><i>${W.AISLES[aisle(W.keyOf(n), n)][1]}</i><span><b>${esc(n)}</b></span></button>` : '';
+    const box = $('#k-sug'); if (!box) return; const n = W.suggestOne(typing, wares().map(w => (ownPics(w.key).length ? { ...w, foto: true } : w)));
+    box.innerHTML = n ? `<button type="button" data-a="ktake" data-v="${esc(n)}">${thumb(W.keyOf(n), `<i>${W.AISLES[aisle(W.keyOf(n), n)][1]}</i>`)}<span><b>${esc(n)}</b></span></button>` : '';
+    if (!meal && W.keyOf(typing)) box.innerHTML += `<div class="kph"><button type="button" data-a="knewpic" data-v="cam">${icon('cam')}Mit Foto</button><button type="button" data-a="knewpic" data-v="gal">${icon('pic')}Aus Galerie</button></div>`;
   }
   // Derselbe Artikel heißt überall gleich, auf dem Zettel wie in den Gerichten.
   const nameOf = n => ware(W.keyOf(n))?.name || W.properName(n);
@@ -195,6 +220,9 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     kqok: () => { const v = qtyVal(); if (!v && $('#k-qty').value.trim()) return toast('Bitte eine Zahl eintragen.'); qty.save(v ? [W.toAmt(v, qty.u)] : []); closeSheet(); render(); }, kqno: () => { qty.save([]); closeSheet(); render(); },
     kxdel: e => { held = ''; del(e.id); render(); toast('Vom Zettel gelöscht.'); },
     ksug: e => { const w = get(e.id, 'ware'); if (w) { add(w.name); render(); } }, ktake: e => enter(e.v),
+    kpic: e => { const i = open && get(open.id, 'kauf'); if (i) shoot(i.key, e.v); }, kpicdel: () => { const i = open && get(open.id, 'kauf'); if (i) { dropPics(ownPics(i.key)); drawPic(i); render(); toast('Eigenes Bild entfernt.'); } },
+    // Der Artikel kommt gleich auf den Zettel, das Bild gehört dann dazu.
+    knewpic: e => { const k = W.keyOf(nameOf(W.cleanName(typing))); if (!k) return; enter(); document.activeElement?.blur(); shoot(k, e.v); },
     kitemok: closeSheet, kdel: e => { open = null; del(e.id); closeSheet(); toast('Vom Zettel genommen.'); },
     kfin: () => sheet('Einkauf abschließen', `<p>Das Abgehakte verschwindet vom Zettel. Was offen ist, bleibt stehen.</p><label class="f">Bezahlt in Euro (freiwillig)<input id="k-sum" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft s">Mit Betrag trägt die App den Einkauf bei „Haushalt“ ein. Bezahlt ihr mit Karte und lest das Konto ein, lasst das Feld leer.</p><button class="btn" data-a="kfinok">Fertig</button>`),
     kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), st = [...new Set(l.map(stOf))]; if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: st.length === 1 ? storeName(st[0]) : 'Einkauf', cat: st.join() === 'rossmann' ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
@@ -230,7 +258,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
   return {
-    draw, actions, flush, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
+    draw, actions, flush, takePhoto, detailOpen: () => !!meal, title: () => (meal ? 'Gericht' : 'Einkaufszettel'),
     back: () => { if (held) { held = ''; draw(); return true; } if (typing) { typing = ''; $('#nav').innerHTML = composer(); return true; } if (meal) { actions.kback(); return true; } if (tab !== 'liste') { actions.ktab({ v: 'liste' }); return true; } return false; },
     preview: () => { const o = items().filter(i => !i.done); return { heute: plans().filter(p => p.day === today()).sort((a, b) => a.at - b.at).map(p => mealOf(p)?.name || p.name).join(', '), n: o.length, any: items().length, top: o.sort((a, b) => b.at - a.at).slice(0, 3).map(i => i.name) }; },
   };

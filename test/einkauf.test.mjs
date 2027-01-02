@@ -46,3 +46,8 @@ test('Foto zum Artikel: gleicher Name, letztes Wort, Tippfehler', () => {
   const keys = ['Müsli', 'Milch', 'Brot', 'Champignons', 'Zahnpasta', 'Rote Bete', 'Eier', 'Eis', 'Reis'].map(k);
   for (const [n, want] of [['Milch', 'Milch'], ['Schokodinkelmüsli', 'Müsli'], ['Brot dinkel', 'Brot'], ['Champions', 'Champignons'], ['Zahnpasta, perlweiß', 'Zahnpasta'], ['rote bete 500 g', 'Rote Bete'], ['Basmatireis', 'Reis'], ['Reis', 'Reis'], ['Schrauben', '']]) eq(W.pictureKey(n, keys), want && k(want), n);
 });
+
+test('Artikel mit eigenem Foto werden zuerst vorgeschlagen', () => {
+  const w = [{ key: k('Zahnpasta, perlweiß'), name: 'Zahnpasta, perlweiß', b: [] }, { key: k('Honig vom Imker Hof'), name: 'Honig vom Imker Hof', b: [] }], f = w.map(x => ({ ...x, foto: true }));
+  eq(W.suggestOne('zahnp', w), 'Zahnpasta'); eq(W.suggestOne('zahnp', f), 'Zahnpasta, perlweiß'); eq(W.suggestOne('hon', f), 'Honig vom Imker Hof'); eq(W.suggestOne('honig', f), 'Honig vom Imker Hof'); eq(W.suggestOne('honig', [{ key: k('Waldhonig'), name: 'Waldhonig', b: [], foto: true }]), 'Waldhonig'); eq(W.suggestOne('milch', [{ key: k('Milchreis'), name: 'Milchreis', b: [], foto: true }]), 'Milch');
+});

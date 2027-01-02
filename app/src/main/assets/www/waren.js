@@ -128,7 +128,7 @@ export function suggestOne(text, wares) {
     for (const [key, v] of KNOWN) see(v.name, own.get(key)?.name || v.name, (own.get(key)?.b || []).length, 0);
     for (const [a, n] of Object.entries(ALIAS)) see(a, n, 0, 0);
     // Lange Produktnamen aus früheren Einkäufen sollen den allgemeinen Artikel nicht verdrängen.
-    for (const w of wares) if (!KNOWN.has(w.key)) see(w.name, w.name, (w.b || []).length, /\d/.test(w.name) || words(w.name).length > 2 ? -9 : 0);
+    for (const w of wares) if (!KNOWN.has(w.key)) see(w.name, w.name, (w.b || []).length, w.foto ? (w.key.split(' ').some(p => p === k || (k.length > 3 && p.endsWith(k))) ? 50 : 8) : /\d/.test(w.name) || words(w.name).length > 2 ? -9 : 0);
     return best?.name || '';
   };
   if (bare === typed) return find(typed);

@@ -227,7 +227,7 @@ ${bank.section(imps.some(i => i.id.startsWith('ib')))}
 <section class="card"><h2>Kontoauszüge</h2><button class="btn" data-a="import">Kontoauszug einlesen</button>${imps.map(i => `<div class="row"><span class="m"><b>${esc(i.name)}</b><span>${dShort(i.date)}, ${i.n} Buchungen</span></span><button class="link" data-a="undo" data-id="${esc(i.id)}">Entfernen</button></div>`).join('')}
 <label class="sw row"><span>Bargeldabhebungen als Ausgabe zählen<span class="soft s" style="display:block">Ausschalten, wenn ihr Bareinkäufe einzeln eintragt.</span></span><input type="checkbox" data-c="cash" ${opts().cash ? 'checked' : ''}></label></section>
 ${learned.length ? `<section class="card"><h2>Gelernte Zuordnungen</h2><p class="soft">Aus euren Korrekturen. Sie gelten für alle neuen Buchungen.</p>${learned.map(l => `<div class="row"><span class="m"><b>${esc(l.name || C.niceName(l.key.toUpperCase()))}</b><span>${cat(l.cat)[1]} ${cat(l.cat)[0]}</span></span><button class="link" data-a="forget" data-id="${esc(l.id)}">Vergessen</button></div>`).join('')}</section>` : ''}
-<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button>${by('pic').length ? '<p class="soft s" style="margin:10px 0 0">Die Bilder aus ToDo sind mit dabei.</p>' : ''}</section>
+<section class="card"><h2>Sicherung</h2><button class="btn alt" data-a="backup">Sicherung speichern</button><button class="btn alt" data-a="restore">Sicherung laden</button>${by('pic').length ? '<p class="soft s" style="margin:10px 0 0">Eure Bilder sind mit dabei.</p>' : ''}</section>
 <section class="card"><h2>App</h2><p class="soft">Version ${esc(v.name)}</p>${localStorage.getItem('updmsg') ? `<p class="soft">Letztes Problem beim Update: ${esc(localStorage.getItem('updmsg'))}</p>` : ''}${selfUpdate ? '<button class="btn alt" data-a="chkupd">Nach Update suchen</button>' : ''}</section>`;
   },
 };
@@ -454,9 +454,9 @@ const A = {
   }),
   chkupd: () => checkUpdate(true), update: async () => { await checkUpdate(true); if (!upd) return; if (webOnly()) N.updateWeb(upd.web, upd.sig); else if (N) N.update(upd.url); else window.open(upd.url); },
 };
-todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, show: () => { area = 'todo'; } });
+todo = createTodo({ $, esc, S: () => S, N, by, put, del, uid, today, toast, confirmSheet, closeSheet, render, soft, chooseFile, pics, otherPhoto: (o, startup) => shop.takePhoto(o, startup), show: () => { area = 'todo'; } });
 bank = createBank({ N, S: () => S, persist, esc, toast, sheet, closeSheet, confirmSheet, today, dShort, soft, deliver });
-shop = createShop({ $, esc, S: () => S, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, dShort, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
+shop = createShop({ $, esc, S: () => S, by, put, del, uid, today, toast, sheet, closeSheet, confirmSheet, render, dShort, N, pics, chooseFile, show: () => { area = 'kauf'; }, active: () => area === 'kauf' });
 Object.assign(A, todo.actions, bank.actions, shop.actions);
 document.addEventListener('click', ev => {
   if (ev.target.id === 'layer' && !R) return closeSheet();

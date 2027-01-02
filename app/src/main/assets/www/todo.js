@@ -29,7 +29,7 @@ export function picStore(N) {
 }
 
 // Nur im Browser. Auf dem Handy verkleinert Android die Bilder, siehe MainActivity.
-async function shrink(file) {
+export async function shrink(file) {
   const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
   cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
   return cv.toDataURL('image/jpeg', .82).split(',')[1];
@@ -141,7 +141,7 @@ ${tm ? `<label class="dt">Uhrzeit<input type="time" id="t-rem" value="${esc(tm)}
   // Auch nach einem Neustart: Android beendet die App manchmal, während die Kamera offen ist.
   async function takePhotos(startup) {
     let j, id = null, ok = 0, bad = 0;
-    while (N && (j = N.takePhoto())) { const o = JSON.parse(j); if (o.data && storePic(o.t, o.data)) { id = o.t; ok++; } else bad++; x.soft(); await new Promise(r => setTimeout(r, 20)); }
+    while (N && (j = N.takePhoto())) { const o = JSON.parse(j); if (x.otherPhoto(o, startup)) continue; if (o.data && storePic(o.t, o.data)) { id = o.t; ok++; } else bad++; x.soft(); await new Promise(r => setTimeout(r, 20)); }
     if (id && startup) { x.show(); open = id; render(); }
     if (bad) toast(bad === 1 ? 'Ein Bild ließ sich nicht einfügen.' : `${bad} Bilder ließen sich nicht einfügen.`); else if (ok) toast(ok > 1 ? `${ok} Bilder eingefügt.` : 'Bild eingefügt.');
   }
