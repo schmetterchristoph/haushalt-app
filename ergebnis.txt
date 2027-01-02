@@ -1,0 +1,10 @@
+vorher versionName=1.0.1
+Running job [FORCED]
+Meldungen nach Prüfung 1: 1
+Running job [FORCED]
+Meldungen nach Prüfung 2: 1
+Meldungen nach dem Antippen: 0
+nicht gefunden: Haushalt
+nach Erlaubnis und Zurück: versionName=1.0.2
+vorne:       topResumedActivity=ActivityRecord{254226002 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+Eintrag erhalten
