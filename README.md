@@ -1,0 +1,54 @@
+# Fotos für den Einkaufszettel
+
+Alle Fotos stammen von Wikimedia Commons, verkleinert. Urheber und Lizenz:
+
+- Kartoffeln: `d917eb3d3c.jpg`, [Kartoffeln_Sorte_Nicola.jpg](https://commons.wikimedia.org/wiki/File:Kartoffeln_Sorte_Nicola.jpg), Freud, CC BY-SA 4.0
+- Brot: `a3b967a1ba.jpg`, [Mischbrot-1.jpg](https://commons.wikimedia.org/wiki/File:Mischbrot-1.jpg), Rainer Zenz, CC BY-SA 3.0
+- Toast: `27536891e8.jpg`, [Toastbrot-1.jpg](https://commons.wikimedia.org/wiki/File:Toastbrot-1.jpg), Rainer Zenz, CC BY-SA 3.0
+- Toastbrot: `27536891e8.jpg`, [Toastbrot-1.jpg](https://commons.wikimedia.org/wiki/File:Toastbrot-1.jpg), Rainer Zenz, CC BY-SA 3.0
+- Spülmaschinentabs: `fc114d73a7.jpg`, [Dishwashwer_tab.jpg](https://commons.wikimedia.org/wiki/File:Dishwashwer_tab.jpg), Roland Berger, CC BY 2.5
+- Champignons: `4eb4503aab.jpg`, [Champignon_braun_(Pilz)_jm27109.jpg](https://commons.wikimedia.org/wiki/File:Champignon_braun_(Pilz)_jm27109.jpg), Jörgens.mi, CC BY-SA 3.0
+- Pilze: `4eb4503aab.jpg`, [Champignon_braun_(Pilz)_jm27109.jpg](https://commons.wikimedia.org/wiki/File:Champignon_braun_(Pilz)_jm27109.jpg), Jörgens.mi, CC BY-SA 3.0
+- Zahnpasta: `49d383e9f3.jpg`, [Toothpasteonbrush.jpg](https://commons.wikimedia.org/wiki/File:Toothpasteonbrush.jpg), Thegreenj, CC BY-SA 3.0
+- Hefe: `e900a6e2c6.jpg`, [Compressed_fresh_yeast_-_1.jpg](https://commons.wikimedia.org/wiki/File:Compressed_fresh_yeast_-_1.jpg), Hellahulla, CC BY-SA 4.0
+- Schinken: `60cdc30c27.jpg`, [Schinken-gekocht.jpg](https://commons.wikimedia.org/wiki/File:Schinken-gekocht.jpg), Rainer Zenz, CC BY-SA 3.0
+- Kochschinken: `60cdc30c27.jpg`, [Schinken-gekocht.jpg](https://commons.wikimedia.org/wiki/File:Schinken-gekocht.jpg), Rainer Zenz, CC BY-SA 3.0
+- Weißkohl: `705a5992e7.jpg`, [Cabbage.jpg](https://commons.wikimedia.org/wiki/File:Cabbage.jpg), Bill Tarpenning, Public domain
+- Semmelbrösel: `2dbc8383ab.jpg`, [2018-07-28-Paniermehl-9799.jpg](https://commons.wikimedia.org/wiki/File:2018-07-28-Paniermehl-9799.jpg), Superbass / CC BY-SA 4.0 (via Wikimedia Commons), CC BY-SA 4.0
+- Paniermehl: `2dbc8383ab.jpg`, [2018-07-28-Paniermehl-9799.jpg](https://commons.wikimedia.org/wiki/File:2018-07-28-Paniermehl-9799.jpg), Superbass / CC BY-SA 4.0 (via Wikimedia Commons), CC BY-SA 4.0
+- Melone: `4c53e12762.jpg`, [Cucumis_melo_var._reticulatus_(photo_by_Scott_Bauer).jpg](https://commons.wikimedia.org/wiki/File:Cucumis_melo_var._reticulatus_(photo_by_Scott_Bauer).jpg), USDA photo by Scott Bauer. Image Number K7355-11., Public domain
+- Brokkoli: `58e6751f38.jpg`, [Broccoli2.jpg](https://commons.wikimedia.org/wiki/File:Broccoli2.jpg), , CC BY-SA 3.0
+- Rucola: `be9adefadb.jpg`, [Arugula.jpg](https://commons.wikimedia.org/wiki/File:Arugula.jpg), Photo by Eric Bear Albrecht, Public domain
+- Brötchen: `e201badb5d.jpg`, [13-08-31-Kochtreffen-Wien-RalfR-N3S_7849-024.jpg](https://commons.wikimedia.org/wiki/File:13-08-31-Kochtreffen-Wien-RalfR-N3S_7849-024.jpg), Ralf Roletschek, GFDL 1.2
+- Aufbackbrötchen: `e201badb5d.jpg`, [13-08-31-Kochtreffen-Wien-RalfR-N3S_7849-024.jpg](https://commons.wikimedia.org/wiki/File:13-08-31-Kochtreffen-Wien-RalfR-N3S_7849-024.jpg), Ralf Roletschek, GFDL 1.2
+- Baguette: `86ef7ebe14.jpg`, [Baguettes,_Paris,_France_-_panoramio.jpg](https://commons.wikimedia.org/wiki/File:Baguettes,_Paris,_France_-_panoramio.jpg), Nick Thweatt, CC BY-SA 3.0
+- Hirtenkäse: `c9a052bb6c.jpg`, [Feta_Greece_2.jpg](https://commons.wikimedia.org/wiki/File:Feta_Greece_2.jpg), Dominik Hundhammer, CC BY-SA 3.0
+- Camembert: `4dc5e280fa.jpg`, [Camembert_(Cheese).jpg](https://commons.wikimedia.org/wiki/File:Camembert_(Cheese).jpg), , CC BY-SA 3.0
+- Frischkäse: `bfe20f71fa.jpg`, [B_Frischkaese_mit_lauch_und_Manderinen_2016-01-25_11-04-22_-_0011.JPG](https://commons.wikimedia.org/wiki/File:B_Frischkaese_mit_lauch_und_Manderinen_2016-01-25_11-04-22_-_0011.JPG), Usien, CC0
+- Buttermilch: `23d853c75d.jpg`, [Buttermilk-(right)-and-Milk-(left).jpg](https://commons.wikimedia.org/wiki/File:Buttermilk-(right)-and-Milk-(left).jpg), Ukko-wc, CC BY-SA 3.0
+- Tiefkühlpizza: `a3cc142960.jpg`, [Eq_it-na_pizza-margherita_sep2005_sml.jpg](https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg), Valerio Capello at English Wikipedia, CC BY-SA 3.0
+- Pizza: `a3cc142960.jpg`, [Eq_it-na_pizza-margherita_sep2005_sml.jpg](https://commons.wikimedia.org/wiki/File:Eq_it-na_pizza-margherita_sep2005_sml.jpg), Valerio Capello at English Wikipedia, CC BY-SA 3.0
+- Pommes: `9c48919337.jpg`, [Belgian_fries_in_Martelange_(52957190094).jpg](https://commons.wikimedia.org/wiki/File:Belgian_fries_in_Martelange_(52957190094).jpg), Tristan Schmurr from Luxembourg, Luxembourg, CC BY 2.0
+- Bulgur: `81dad5de23.jpg`, [Bulgur.JPG](https://commons.wikimedia.org/wiki/File:Bulgur.JPG), Maduixa at Serbian Wikipedia, Public domain
+- Rapsöl: `5acd84bb1a.jpg`, [02015_1201_Rapsöl_in_Polen.JPG](https://commons.wikimedia.org/wiki/File:02015_1201_Rapsöl_in_Polen.JPG), Silar, CC BY-SA 4.0
+- Balsamico: `7e677a1c83.jpg`, [Balsamico-1.jpg](https://commons.wikimedia.org/wiki/File:Balsamico-1.jpg), Rainer Zenz, CC BY-SA 3.0
+- Pesto: `05ecac6e59.jpg`, [BasilkumPesto.jpg](https://commons.wikimedia.org/wiki/File:BasilkumPesto.jpg), Flusel, Public domain
+- Backpulver: `d9247002c6.jpg`, [Backpulver_RZ.jpg](https://commons.wikimedia.org/wiki/File:Backpulver_RZ.jpg), Rainer Z ..., CC BY-SA 3.0
+- Tee: `d8dabd59f3.jpg`, [Chinese_tea,_gancha.jpg](https://commons.wikimedia.org/wiki/File:Chinese_tea,_gancha.jpg), yomi yomi from kyoto, japan, CC BY 2.0
+- Müsliriegel: `7bed64c518.jpg`, [2016-07-21-Muesliriegel-6142.jpg](https://commons.wikimedia.org/wiki/File:2016-07-21-Muesliriegel-6142.jpg), Superbass, CC BY-SA 4.0
+- Kaugummi: `9b4131230a.jpg`, [Bubble_gum_at_the_Haribo_factory.jpg](https://commons.wikimedia.org/wiki/File:Bubble_gum_at_the_Haribo_factory.jpg), Martial BACQUET, CC BY-SA 3.0
+- Apfelsaft: `cf5d1ba726.jpg`, [Apfelsaft_im_Glas.jpg](https://commons.wikimedia.org/wiki/File:Apfelsaft_im_Glas.jpg), Verband der deutschen Fruchtsaftindustrie e.V., CC BY-SA 3.0
+- Apfelschorle: `2d69c1192d.jpg`, [Apfelschorle.jpg](https://commons.wikimedia.org/wiki/File:Apfelschorle.jpg), Bundesstefan, Public domain
+- Sekt: `39b5dd3475.jpg`, [Champagne.jpg](https://commons.wikimedia.org/wiki/File:Champagne.jpg), Jon Sullivan/PDPhoto.org, Public domain
+- Spülmittel: `cd07c87171.jpg`, [Afwasmiddel_Una_Aldi.JPG](https://commons.wikimedia.org/wiki/File:Afwasmiddel_Una_Aldi.JPG), Onderwijsgek, CC BY-SA 3.0
+- Badreiniger: `3b2a66b5fc.jpg`, [Badreiniger.jpg](https://commons.wikimedia.org/wiki/File:Badreiniger.jpg), HaJo88, CC BY-SA 4.0
+- Alufolie: `96a0b1198a.jpg`, [Alufolie2.jpg](https://commons.wikimedia.org/wiki/File:Alufolie2.jpg), Wongx at German Wikipedia (Original text: Benjamin Dauth), Public domain
+- Kerzen: `f58c2f8f09.jpg`, [Candle_black.jpg](https://commons.wikimedia.org/wiki/File:Candle_black.jpg), Candle.jpg: Bangin derivative work: Setreset (talk), CC BY-SA 3.0
+- Duschgel: `6e539638a9.jpg`, [3_PAO_30M_2007-07-12.jpg](https://commons.wikimedia.org/wiki/File:3_PAO_30M_2007-07-12.jpg), I, Trounce, CC BY-SA 3.0
+- Seife: `4c1e2bbfec.jpg`, [Bars_of_pure_Marseille_and_Aleppo_soap,_2024.jpg](https://commons.wikimedia.org/wiki/File:Bars_of_pure_Marseille_and_Aleppo_soap,_2024.jpg), DimiTalen, CC0
+- Aufschnitt: `2d36846196.jpg`, [Aufschnitt.jpg](https://commons.wikimedia.org/wiki/File:Aufschnitt.jpg), Rolfw, CC BY-SA 3.0
+- Sojamilch: `91f1f263c0.jpg`, [002-soymilk.jpg](https://commons.wikimedia.org/wiki/File:002-soymilk.jpg), Kjokkenutstyr, CC BY-SA 4.0
+- Zahncreme: `49d383e9f3.jpg`, [Toothpasteonbrush.jpg](https://commons.wikimedia.org/wiki/File:Toothpasteonbrush.jpg), Thegreenj, CC BY-SA 3.0
+- Rindfleisch: `39fa126c56.jpg`, [Bratenstück_vom_Rind_für_Mostbraten.jpg](https://commons.wikimedia.org/wiki/File:Bratenstück_vom_Rind_für_Mostbraten.jpg), Alupus, CC BY-SA 3.0
+- Rote Bete: `210967f743.jpg`, [Beets-Bundle.jpg](https://commons.wikimedia.org/wiki/File:Beets-Bundle.jpg), Evan-Amos, CC0
+- Apfelmus: `fa63d3b960.jpg`, [Applesauce.jpg](https://commons.wikimedia.org/wiki/File:Applesauce.jpg), David Benbennick, CC BY-SA 3.0
