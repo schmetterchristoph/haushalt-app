@@ -1,0 +1,39 @@
+01-02 08:10:14.438  1258  1285 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+01-02 08:10:14.446  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:14.447  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:15.070  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:15.070  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:17.354  3225  3809 I Haushalt: Updateprüfung: 2, hier 1
+01-02 08:10:21.246  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:21.246  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:23.849  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:23.850  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:23.995  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:23.996  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:24.027  1258  1285 D AlphabeticIndexCompat: computeSectionName: cs: Haushalt sectionName: H
+01-02 08:10:24.030  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:24.030  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:27.881  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:27.882  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:27.925  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:27.925  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.454  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.454  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.713  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.713  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.741  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.742  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.768  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:28.768  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:30.780  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:30.780  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:33.783  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:10:33.785  1258  1258 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: H with appInfoTitle: Haushalt
+01-02 08:11:37.427  3225  5166 E Haushalt: Oberfläche laden
+01-02 08:11:37.427  3225  5166 E Haushalt: java.io.IOException: Signatur
+01-02 08:11:37.427  3225  5166 E Haushalt: 	at de.schmetter.haushalt.WebUpdate.install(WebUpdate.java:59)
+01-02 08:11:37.427  3225  5166 E Haushalt: 	at de.schmetter.haushalt.Updater.lambda$startWeb$0(Updater.java:78)
+01-02 08:11:37.427  3225  5166 E Haushalt: 	at de.schmetter.haushalt.Updater.$r8$lambda$iIBBAwMfNFTdlx1bKKFcBuPk3aA(Unknown Source:0)
+01-02 08:11:37.427  3225  5166 E Haushalt: 	at de.schmetter.haushalt.Updater$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+01-02 08:11:37.427  3225  5166 E Haushalt: 	at java.lang.Thread.run(Thread.java:1119)
+01-02 08:12:07.612  5210  5290 I Haushalt: Updateprüfung: 2, hier 1
