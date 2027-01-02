@@ -1,11 +1,12 @@
 // Einkaufszettel: gemeinsame Liste, Standardgerichte, Wochenplan und Vorschläge aus euren Einkäufen.
 // Datensätze im gemeinsamen Bestand: kauf (Zettel, st = Markt), ware (Gelerntes je Artikel, st = zuletzt gewählter Markt), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
 import * as W from './waren.js';
+import { photo } from './bild.js';
 import { icon } from './todo.js';
 
 export function createShop(x) {
   const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid } = x;
-  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', press = null, swallow = 0;
+  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', find = '', press = null, swallow = 0;
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
   const names = () => new Map([...by('kauf'), ...by('ware')].map(r => [r.key, r.name]));
@@ -57,7 +58,7 @@ export function createShop(x) {
     const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
     if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
     const parts = Object.keys(W.STORES).map(st => [st, openL.filter(i => stOf(i) === st)]).filter(e => e[1].length);
-    return sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}`;
+    return `<label class="kfind">${icon('search')}<input id="k-find" type="text" autocomplete="off" autocorrect="off" enterkeyhint="search" placeholder="Auf dem Zettel suchen" aria-label="Auf dem Zettel suchen" value="${esc(find)}"><button id="k-clear" data-a="kclear" aria-label="Suche leeren" hidden>×</button></label><p id="k-hits" class="soft tnone" role="status" hidden></p>` + sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}`;
   }
 
   // ---------- Gerichte ----------
@@ -117,16 +118,31 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   // ---------- Artikel ----------
   function itemSheet(id) {
     const i = get(id, 'kauf'); if (!i) return; open = { id };
-    sheet(i.name, `<div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
+    sheet(i.name, `<div class="kpic" id="k-pic"><span>${W.AISLES[aisle(i.key, i.name)][1]}</span></div><label class="f">Name<input id="k-name" autocomplete="off" enterkeyhint="done" maxlength="120" value="${esc(i.name)}"></label><div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
 <button class="btn" data-a="kitemok">Fertig</button><button class="btn bad" data-a="kdel" data-id="${esc(id)}">Vom Zettel nehmen</button>`, { close: () => { readItem(); open = null; } });
+    // Ohne passendes Foto oder ohne Netz bleibt das Zeichen der Abteilung stehen.
+    photo(i.name).then(async p => {
+      if (!p) return; const im = new Image(); im.src = p.url; im.alt = i.name; await im.decode(); const e = $('#k-pic'); if (!e || open?.id !== id) return;
+      const c = document.createElement('small'); c.textContent = p.credit; e.replaceChildren(im, c); e.classList.add('on');
+    }).catch(() => {});
   }
   function readItem() {
     if (!open || !$('#k-amt')) return; const i = get(open.id, 'kauf'); if (!i) return; const ups = [];
     const a = W.parseAmount($('#k-amt').value), st = $('#k-st').value, c = $('#k-cat').value, n = { ...i }, w = {};
     if (W.amtText(a) !== W.amtText(i.amts) && (a.length || !$('#k-amt').value.trim())) n.amts = a;
     if (st !== stOf(i)) n.st = w.st = st; if (c !== aisle(i.key, i.name)) w.cat = c;
-    if (n.amts !== i.amts || w.st) ups.push(n); if (Object.keys(w).length) ups.push(learn(i.key, i.name, w));
+    const name = W.cleanName($('#k-name').value), key = W.keyOf(name);
+    if (key && key !== i.key) return rename(i, { ...n, id: W.itemId(key), key, name }, w);
+    if (key && name !== i.name) n.name = w.name = name;
+    if (n.amts !== i.amts || w.st || w.name) ups.push(n); if (Object.keys(w).length) ups.push(learn(i.key, i.name, w));
     if (ups.length) put(...ups);
+  }
+  // Anderer Name heißt anderer Artikel: Der alte Eintrag geht weg, was schon gekauft wurde, bleibt unter dem alten Namen gelernt.
+  function rename(i, n, w) {
+    const old = ware(i.key), known = ware(n.key), on = get(n.id, 'kauf');
+    if (on && !on.done) { n = { ...n, amts: W.addAmts(on.amts, n.amts), from: [...new Set([...(on.from || []), ...(n.from || [])])] }; toast(`${n.name} stand schon auf dem Zettel. Beides ist jetzt zusammengefasst.`); }
+    if (!w.cat && old?.cat && !known && W.aisleOf(n.name) === 'sonst') w.cat = old.cat;
+    put(n, learn(n.key, n.name, { ...w, name: n.name, st: n.st || W.STORE })); del(i.id, ...(old && !old.b?.length ? [old.id] : [])); fresh = n.id;
   }
 
   // ---------- Eingabe mit Vorschlägen ----------
@@ -142,25 +158,36 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     const n = nameOf((name || W.cleanName(typing)).trim()), k = W.keyOf(n); if (!k) return;
     if (meal) { const m = get(meal, 'gericht'), z = m.z || []; if (z.some(q => W.keyOf(q.name) === k)) toast(`${n} ist schon im Gericht.`); else saveMeal({ z: [...z, { name: n, amts: [] }] }); }
     else { add(n, [], {}, mkt); mkt = W.STORE; }
-    typing = ''; $('#nav').innerHTML = composer(); draw(); $('#k-new').focus({ preventScroll: true }); if (!meal) { $(`[data-i="${fresh}"]`)?.scrollIntoView({ block: 'nearest' }); } else { const v = $('#view'), e = [...v.querySelectorAll('.kz')].pop(); e?.scrollIntoView({ block: 'nearest' }); }
+    typing = find = ''; $('#nav').innerHTML = composer(); draw(); $('#k-new').focus({ preventScroll: true }); if (!meal) { $(`[data-i="${fresh}"]`)?.scrollIntoView({ block: 'nearest' }); } else { const v = $('#view'), e = [...v.querySelectorAll('.kz')].pop(); e?.scrollIntoView({ block: 'nearest' }); }
   }
   function saveMeal(patch) { const m = get(meal, 'gericht'); if (m) put({ ...m, ...patch }); }
   function flush() { const m = meal && get(meal, 'gericht'), e = $('#k-mname'); if (m && e && e.value.trim() && e.value.trim() !== m.name) saveMeal({ name: e.value.trim() }); }
 
   function draw() {
-    const v = $('#view'), y = v.scrollTop, m = meal && get(meal, 'gericht'); if (meal && !m) meal = null;
+    const v = $('#view'), y = v.scrollTop, f = document.activeElement?.id === 'k-find' ? $('#k-find').selectionStart : -1, m = meal && get(meal, 'gericht'); if (meal && !m) meal = null;
     v.innerHTML = m ? mealView(m) : `<div class="seg kseg"><button data-a="ktab" data-v="liste" class="${tab === 'liste' ? 'on' : ''}" aria-pressed="${tab === 'liste'}">Zettel</button><button data-a="ktab" data-v="gerichte" class="${tab === 'gerichte' ? 'on' : ''}" aria-pressed="${tab === 'gerichte'}">Gerichte</button><button data-a="ktab" data-v="woche" class="${tab === 'woche' ? 'on' : ''}" aria-pressed="${tab === 'woche'}">Woche</button></div>${tab === 'liste' ? list() : tab === 'woche' ? planView() : meals()}`;
-    const nav = $('#nav');
+    const nav = $('#nav'); filter(); if (f >= 0 && $('#k-find')) { $('#k-find').focus({ preventScroll: true }); $('#k-find').setSelectionRange(f, f); }
     if (tab === 'woche' && !m) { const n = buyable().length; nav.innerHTML = n ? `<div class="kgo"><button class="btn" data-a="kpgo">Einkaufsliste aus ${n === 1 ? '1 Gericht' : n + ' Gerichten'}</button></div>` : ''; }
     else if (tab === 'gerichte' && !m) nav.innerHTML = picked.size ? `<div class="kgo"><button class="btn" data-a="kmgo">Einkaufsliste aus ${picked.size === 1 ? '1 Gericht' : picked.size + ' Gerichten'}</button></div>` : '';
     else if (!$('#kform') || !nav.contains(document.activeElement)) { nav.innerHTML = composer(); suggest(); }
     v.scrollTop = y; if (fresh) setTimeout(() => { fresh = null; }, 0);
   }
+  // Suche auf dem Zettel: blendet nur aus, was nicht passt, damit die Tastatur offen bleibt.
+  function filter() {
+    const q = find.trim(), v = $('#view'), box = $('#k-hits'); if (!$('#k-find')) return; let n = 0;
+    for (const r of v.querySelectorAll('.kr')) { r.hidden = !!q && !W.matches(r.querySelector('b').textContent, q); if (!r.hidden) n++; }
+    for (const s of v.querySelectorAll('.zettel')) {
+      let any = false, head = null, seen = false; for (const e of s.children) { if (e.matches('.kh')) { if (head) head.hidden = !seen; head = e; seen = false; } else if (e.matches('.kr') && !e.hidden) any = seen = true; }
+      if (head) head.hidden = !seen; s.hidden = !!q && !any;
+    }
+    for (const e of v.querySelectorAll('.ks')) e.hidden = !!q; $('#k-clear').hidden = !q; box.hidden = !q || n > 0; box.textContent = `„${q}“ steht nicht auf dem Zettel.`;
+  }
   const top = () => { $('#view').scrollTop = 0; };
 
   const actions = {
-    kauf: () => { x.show(); tab = 'liste'; mkt = W.STORE; meal = null; tidy(); render(); top(); },
-    ktab: e => { tab = e.v; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
+    kauf: () => { x.show(); tab = 'liste'; find = ''; mkt = W.STORE; meal = null; tidy(); render(); top(); },
+    kclear: () => { find = ''; $('#k-find').value = ''; filter(); $('#k-find').focus(); },
+    ktab: e => { tab = e.v; find = ''; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
     ktick: e => { tick(e.id); render(); }, kopen: e => itemSheet(e.id),
     kqty: e => { const i = get(e.id, 'kauf'); if (i) qtySheet(i, saveItem(i.id)); }, kzqty: e => { flush(); const z = get(meal, 'gericht')?.z[e.id]; if (z) qtySheet(z, saveZ(meal, W.keyOf(z.name))); },
     kqs: e => { const s = { g: 50, ml: 50, kg: .5, l: .5 }[qty.u] || 1; $('#k-qty').value = String(Math.max(0, Math.round((qtyVal() + s * e.v) * 100) / 100) || '').replace('.', ','); },
@@ -185,10 +212,10 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     khok: () => { const need = have.l.filter(z => !z.have); put(...have.l.map(z => learn(z.key, z.name, w => ({ h: z.have ? (w.h || 0) + 1 : 0 })))); for (const z of need) add(z.name, z.amts, { from: z.from }); const pl = (have.ids || []).map(id => get(id, 'plan')).filter(Boolean); if (pl.length) put(...pl.map(p => ({ ...p, buy: 1 }))); picked.clear(); have = null; tab = 'liste'; $('#nav').innerHTML = ''; closeSheet(); top(); toast(need.length ? `${need.length} ${need.length === 1 ? 'Zutat steht' : 'Zutaten stehen'} auf dem Zettel.` : 'Ihr habt alles da.'); },
   };
 
-  document.addEventListener('input', ev => { if (ev.target.id === 'k-new') { typing = ev.target.value; suggest(); } });
+  document.addEventListener('input', ev => { if (ev.target.id === 'k-new') { typing = ev.target.value; suggest(); } if (ev.target.id === 'k-find') { find = ev.target.value; filter(); } });
   document.addEventListener('change', ev => { if (ev.target.id === 'k-mname') flush(); if (ev.target.id === 'k-mkt') { mkt = ev.target.value; $('#k-new').focus({ preventScroll: true }); } });
   document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } if (ev.target.id === 'kpform') { ev.preventDefault(); const n = $('#k-free').value.trim(); if (n) plan(n); } });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'k-mname') ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'k-qty') actions.kqok(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ['k-mname', 'k-name', 'k-amt', 'k-find'].includes(ev.target.id)) ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'k-qty') actions.kqok(); });
   // Gedrückt halten blendet „Löschen“ ein, ein Tipp daneben blendet es wieder aus.
   const hold = () => { if (!press) return; clearTimeout(press.t); held = press.id; press = null; swallow = Infinity; draw(); };
   const letGo = () => { if (press) { clearTimeout(press.t); press = null; } if (swallow === Infinity) swallow = Date.now() + 400; };

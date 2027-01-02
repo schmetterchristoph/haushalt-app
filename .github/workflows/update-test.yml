@@ -15,6 +15,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: |
           sed -i 's#/apk/`#/update-quelle/`#' app/src/main/assets/www/sync.js && grep -q update-quelle app/src/main/assets/www/sync.js
+          U=app/src/github/java/de/schmetter/haushalt/UpdateCheck.java; sed -i 's#/apk/version.json#/update-quelle/version.json#' $U && grep -q update-quelle $U
           keytool -genkeypair -keystore k.jks -storepass testtest -alias t -keyalg RSA -keysize 2048 -validity 100 -dname CN=Test
           export HUELLE=test
           mkdir -p out quelle; B=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)

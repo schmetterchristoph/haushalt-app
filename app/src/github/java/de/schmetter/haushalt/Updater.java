@@ -47,6 +47,7 @@ class Updater {
         activity = a;
         events = e;
         webUpdate = new WebUpdate(a);
+        UpdateCheck.plan(a);
     }
 
     /** Nummer der nachgeladenen Oberfläche, 0 wenn die aus der APK gilt. */

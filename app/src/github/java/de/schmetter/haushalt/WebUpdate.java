@@ -1,6 +1,5 @@
 package de.schmetter.haushalt;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -25,12 +24,12 @@ import java.util.zip.ZipInputStream;
 /** Neue Fassungen der Oberfläche (HTML, JS, CSS) ohne neue APK. Angenommen wird nur, was mit dem Schlüssel dieser App signiert ist. */
 class WebUpdate {
     private static final int MAX = 30_000_000;
-    private final Activity activity;
+    private final Context context;
     private final SharedPreferences prefs;
     private final File root;
 
-    WebUpdate(Activity a) {
-        activity = a;
+    WebUpdate(Context a) {
+        context = a;
         prefs = a.getSharedPreferences("oberflaeche", Context.MODE_PRIVATE);
         root = new File(a.getFilesDir(), "web");
     }
@@ -107,13 +106,13 @@ class WebUpdate {
 
     @SuppressWarnings("deprecation")
     private byte[] certificate() throws PackageManager.NameNotFoundException {
-        PackageManager pm = activity.getPackageManager();
+        PackageManager pm = context.getPackageManager();
         Signature[] s;
         if (Build.VERSION.SDK_INT >= 28) {
-            PackageInfo p = pm.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+            PackageInfo p = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
             s = p.signingInfo.getApkContentsSigners();
         } else {
-            s = pm.getPackageInfo(activity.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+            s = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES).signatures;
         }
         return s[0].toByteArray();
     }

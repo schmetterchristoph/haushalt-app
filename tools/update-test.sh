@@ -22,6 +22,13 @@ adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 60; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
 tap "Haushalt"; tap "Von Hand eintragen"; adb shell input text 85; sleep 1; tap "Speichern"; sleep 1; shot 1-alt
 say "vorher $(version)"
+if [ "$A" = 1 ]; then # Meldung über die neue Version: Prüfung von Hand anstoßen, sonst käme sie erst in einer Stunde
+  adb shell input keyevent 3; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; sleep 2
+  note() { adb shell dumpsys notification --noredact | grep -c "android.title=String (Update 1.0.2 ist da)"; }
+  for n in 1 2; do adb shell cmd jobscheduler run -f $P 7 | tee -a "$O/ergebnis.txt"; sleep 12; say "Meldungen nach Prüfung $n: $(note)"; done
+  adb shell cmd statusbar expand-notifications; sleep 2; shot 1b-meldung; tap "Update 1.0.2 ist da"; sleep 6; shot 1c-geoeffnet; say "Meldungen nach dem Antippen: $(note)"
+  tap "Haushalt"
+fi
 if [ "$A" = web ] || [ "$A" = falsch ] || [ "$A" = kaputt ]; then # nur die Oberfläche, ohne neue APK
   pid=$(adb shell pidof $P | tr -d '\r'); want=1.0.3; [ "$A" = web ] || want=1.0.1
   tap "Jetzt aktualisieren"; shot 2-direkt; sleep 25; shot 3-danach
