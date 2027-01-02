@@ -63,6 +63,7 @@ const tokens = n => fold(n).replace(/\.(?=[a-z])/g, '. ').replace(/(\d+[.,])?\d+
 function near(t, w) {
   const dot = t.endsWith('.'); if (dot) t = t.slice(0, -1); w = w.replace('.', ''); const a = stem(t), b = stem(w); if (a === b || t === w) return 1;
   if (t.length >= 3 && w.startsWith(t) && (dot || t.length >= w.length * .7)) return t.length >= 4 ? .9 : .8; // abgekürzt: „Champ.“, „Hackfl.“
+  if (t.length >= 4 && w.startsWith(t)) return .62; // ohne Punkt nur eine Vermutung
   if (dot && t.length >= 5 && w.includes(t)) return .8; // „Hackfl.“ für „Rinderhackfleisch“
   if (w.length >= 4 && (a.endsWith(b) && b.length > 3 || t.endsWith(w))) return OTHER[b]?.test(a) ? 0 : .88; // Sorte davon: „Naturjoghurt“
   if (a.length >= 5 && b.endsWith(a)) return .74; // allgemeiner als gesucht: „Milch“ für „Vollmilch“
@@ -76,7 +77,7 @@ export function fit(name, art) {
   const al = meaning.get(art.key) || []; let s = 0, at = -1;
   ws.forEach(w => { let b = 0; [...ts, ...joint].forEach((t, i) => { const n = near(t, w); if (n > b) { b = n; at = i < ts.length ? i : i - ts.length + 1; } }); s += b; }); s /= ws.length;
   if (s < .97 && al.length) for (const [i, t] of [...bare, ...joint].entries()) if (al.some(x => x === t || stem(x) === stem(t) || (x.length > 4 && (t.startsWith(x) || t.endsWith(x))))) { if (s < .9) { s = .9; at = i < ts.length ? i : i - ts.length + 1; } }
-  if (s < .6) return 0;
+  if (s < .5) return 0;
   const k = stem(ws[ws.length - 1]), rest = ts.filter((_, i) => i !== at).join(' '); if (ws.length === 1 && OTHER[k]?.test(rest)) return 0;
   // „Milch Schokolade“ ist Schokolade: Kommt danach noch ein anderer Artikel, ist der gemeint.
   if (!FIRST.test(ts[0]) && ts.slice(at + 1).some(t => t.length > 3 && !ws.some(w => near(t, w)) && !al.some(x => x === t) && isArticle(t))) return .5;
@@ -85,10 +86,13 @@ export function fit(name, art) {
 let heads = null;
 const isArticle = t => { t = t.replace('.', ''); heads ||= new Set([...'schokolade,kekse,keks,pizza,joghurt,pudding,chips,saft,suppe,salat,kuchen,eis,wurst,lyoner,leberwurst,riegel,tee,creme,drops,bonbons,tortellini,ravioli,pralinen,shampoo,seife,mehl,brot,kaese,quark,sauce,sosse,dressing,gewuerz,reiniger,drink'.split(',')].map(stem)); return heads.has(stem(t)); };
 const SURE = .72;
-/** Posten den Artikeln zuordnen. Nur was sicher genug ist, bekommt einen Artikel, der Rest bleibt ohne. */
-export function assign(l, arts) {
-  const pairs = []; l.forEach((e, i) => arts.forEach(a => { const s = fit(e.name, a); if (s >= SURE) pairs.push({ i, a, s: s + (a.now ? .03 : 0) }); }));
-  const got = new Map(), best = new Map(); pairs.sort((p, q) => q.s - p.s);
-  for (const p of pairs) { if (got.has(p.i)) continue; const b = best.get(p.a.key); if (b && p.s < b - .05) continue; if (!b) best.set(p.a.key, p.s); got.set(p.i, p.a.key); }
-  return l.map((e, i) => ({ ...e, key: got.get(i) || '' }));
+/** Posten den Artikeln zuordnen: erst was sicher passt (arts: Zettel und letzte Einkäufe), dann allgemeine Artikel (all), zuletzt die beste Vermutung. */
+export function assign(l, arts, all = []) {
+  const got = new Map(), best = new Map(), have = new Set(arts.map(a => a.key));
+  const pass = (from, min, weak) => {
+    const pairs = []; l.forEach((e, i) => { if (!got.has(i)) from.forEach(a => { const s = fit(e.name, a); if (s >= min) pairs.push({ i, a, s: s + (a.now ? .03 : 0) }); }); });
+    for (const p of pairs.sort((p, q) => q.s - p.s)) { if (got.has(p.i)) continue; const b = best.get(p.a.key); if (b && (weak || p.s < b - .05)) continue; if (!b) best.set(p.a.key, p.s); got.set(p.i, { key: p.a.key, name: p.a.name, weak }); }
+  };
+  pass(arts, SURE, false); pass(all.filter(a => !have.has(a.key)), SURE, false); pass(arts, .5, true); pass(all.filter(a => !have.has(a.key)), .6, true);
+  return l.map((e, i) => ({ ...e, key: '', art: '', ...(got.has(i) ? { key: got.get(i).key, art: got.get(i).name, weak: got.get(i).weak } : {}) }));
 }

@@ -33,6 +33,8 @@ export const stem = w => (w === 'eier' ? 'ei' : w.length > 4 ? w.replace(/(en|er
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 export const keyOf = name => words(name).map(stem).join(' ');
 const KNOWN = new Map(); for (const [a, l] of Object.entries(CATALOG)) for (const n of l.split(',')) KNOWN.set(keyOf(n), { name: n, aisle: a });
+/** Alle allgemeinen Artikel */
+export const known = () => [...KNOWN].map(([key, v]) => ({ key, name: v.name }));
 /** Schreibweise aus dem Katalog, sonst wie eingetippt: „tomate“ → „Tomaten“ */
 export const properName = n => KNOWN.get(keyOf(n))?.name || n;
 /** Suche auf dem Zettel: Groß- und Kleinschreibung, Umlaute und Leerzeichen sind egal. */

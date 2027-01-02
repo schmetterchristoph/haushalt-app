@@ -61,9 +61,10 @@ test('Quittung: schiefe Spalten werden zu Zeilen, Preise, Mengen und Summe stimm
   eq(B.parse(['EDEKA Muster', '2 x 1,29', 'Gouda jung 2,58 A', 'Brot 1,99', '3 Stk x 0,50 1,50', 'Joghurt 1,50 A', 'zu zahlen EUR 6,07']).l.map(e => [e.name, e.n, e.c]), [['Gouda jung', 2, 258], ['Brot', 1, 199], ['Joghurt', 3, 150]]); eq(B.parse(['nichts', '']).l, []);
 });
 test('Quittung: Abkürzungen und Marken finden den Artikel, Unsicheres bleibt ohne', () => {
-  const arts = s => s.split(',').map(name => ({ key: k(name), name })), run = (names, s) => B.assign(names.map(name => ({ name, k: B.nameKey(name), c: 1, n: 1 })), s).map(e => e.key);
+  const arts = s => s.split(',').map(name => ({ key: k(name), name })), run = (names, s, all) => B.assign(names.map(name => ({ name, k: B.nameKey(name), c: 1, n: 1 })), s, all).map(e => e.key);
   const l = ['Topa 4lg. 10x200', 'Champ. Braun 400g', 'Bio-Kart. 1.5kg', 'Bio Tom. passiert', 'Bio-Rd Hackfl. 5%', 'F&G Rind Roulade', 'Schinken-Lyoner', 'Bio Farm. Schinken', 'Haferdrink B. 1l', 'Bio H-Milch NL 1L'];
   eq(run(l, arts('Toilettenpapier,Champignons,Kartoffeln,Passierte Tomaten,Hackfleisch,Rouladen,Wurst,Schinken,Hafermilch,Milch')), ['Toilettenpapier', 'Champignons', 'Kartoffeln', 'Passierte Tomaten', 'Hackfleisch', 'Rouladen', 'Wurst', 'Schinken', 'Hafermilch', 'Milch'].map(k));
-  eq(run(['Bio Tom. passiert', 'Haferdrink B. 1l', 'F&G Rind Roulade', 'Kokosmilch', 'Milch Schokolade', 'Erdnussbutter', 'Backpapier', 'Milchreis', 'Kaffeebohnen'], arts('Tomaten,Milch,Rinderhackfleisch,Butter,Toilettenpapier,Reis,Bohnen,Eis')), Array(9).fill(''));
+  eq(run(['Bio Tom. passiert', 'Haferdrink B. 1l', 'F&G Rind Roulade', 'Kokosmilch', 'Milch Schokolade', 'Erdnussbutter', 'Backpapier', 'Kaffeebohnen', 'XYZ Qwrt'], arts('Tomaten,Milch,Rinderhackfleisch,Butter,Toilettenpapier,Reis,Bohnen,Eis'), W.known()), ['Passierte Tomaten', 'Haferdrink', 'Rouladen', 'Kokosmilch', 'Schokolade', 'Erdnussbutter', 'Backpapier', 'Kaffeebohnen', ''].map(k));
+  eq(B.assign([{ name: 'Champ Braun 400g' }], arts('Champignons')).map(e => [e.art, e.weak]), [['Champignons', true]]);
   eq(run(['HF3 XY Spez.'], [{ key: 'schnitzel', name: 'Schnitzel', q: [B.nameKey('HF3 XY Spez.')] }]), ['schnitzel']);
 });
