@@ -1,0 +1,45 @@
+text="Im Wagen 8 20,96 €"
+text="Butter 1,69 €"
+text="Milch 2,30 €"
+text="Nutella 3,99 €"
+text="Haferdrink 1,25 €"
+text="Bananen 2,40 €"
+text="Champignons 2,19 €"
+text="Äpfel 2,29 €"
+text="Toilettenpapier 4,85 €"
+text="Toilettenpapier Topa 4lg. 1Ox200 4,85 €"
+text="Nutella Nutella 450g 3,99 €"
+text="Milch Bio H-Milch NL 1L, 2 Stück 2,30 €"
+text="Butter Dt. Markenbutter 1,69 €"
+text="Haferdrink Haferdrink B. 11 1,25 €"
+text="Bananen Bananen Bio lose 2,40 €"
+text="Champignons Champ. Braun 400g 2,19 €"
+text="Äpfel Äpfel KD 2kg 2,29 €"
+Im Wagen mit Preis: 1
+NICHT GEFUNDEN: Fertig
+Suche butt: Butter 1, Milch 0
+Spinat: 1 (Runde 1)
+Klebeband: 1 (Runde 1)
+Toilettenpapier: 1 (Runde 1)
+Eier: 1 (Runde 1)
+Xyzqwk: 0 (Runde 5)
+NICHT GEFUNDEN: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+NICHT GEFUNDEN: (?i)(next|got it|deny|skip|don.t allow|while using the app)
+Bilder nach Kamera: 1
+Bilder nach Galerie: 1
+NICHT GEFUNDEN: Mehr
+NICHT GEFUNDEN: Mehr
+NICHT GEFUNDEN: Fertig
+text="Aldi 8"
+text="&#129472; Milch, Käse, Eier"
+text="Butter abhaken"
+text="Butter"
+text="Menge Butter"
+text="Milch abhaken"
+text="Milch"
+text="Menge Milch"
+text="Rossmann 1"
+text="Zahnpasta abhaken"
+text="Zahnpasta"
+text="Menge Zahnpasta"
+Preise: 1
