@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private PermissionRequest cameraRequest;
     private String exportText, exportPics, photoFor, openTodo, bankReturn;
     private File pics, shots, taken;
+    static final String UPDATE = "update"; // Meldung über eine neue Version angetippt
     private Updater updater;
     private int webNr;
     private final ArrayDeque<String> shared = new ArrayDeque<>();
@@ -194,6 +195,7 @@ public class MainActivity extends Activity {
             openTodo = t;
             js("open", null);
         }
+        if (UPDATE.equals(i.getAction())) js("chk", null);
     }
 
     @Override
@@ -426,25 +428,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Lädt öffentliche Preisangaben. Aus der WebView geht das nicht, weil der Händler dort keine Antworten freigibt. */
-    private static JSONObject webGet(String url) throws Exception {
-        URL u = new URL(url);
-        if (!"https".equals(u.getProtocol()) || !"asl.api.aldi-sued.de".equals(u.getHost()) || u.getPort() != -1 || u.getUserInfo() != null) throw new IOException("Adresse nicht erlaubt");
-        HttpURLConnection c = (HttpURLConnection) u.openConnection();
-        try {
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(15_000);
-            c.setReadTimeout(15_000);
-            c.setRequestProperty("Accept", "application/json");
-            int status = c.getResponseCode();
-            try (InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream()) {
-                return new JSONObject().put("status", status).put("body", in == null ? "" : new String(readAll(in, 3_000_000), StandardCharsets.UTF_8));
-            }
-        } finally {
-            c.disconnect();
-        }
-    }
-
     private void readShared(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -618,6 +601,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean updateNotes() {
+            return Updater.ENABLED;
+        }
+
+        @JavascriptInterface
         public boolean canNotify() {
             return Reminders.allowed(MainActivity.this);
         }
@@ -658,24 +646,6 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return null;
             }
-        }
-
-        /** Antwort kommt als Ereignis „web“ mit id, status (0 = nicht erreichbar) und body. */
-        @JavascriptInterface
-        public void web(String id, String url) {
-            new Thread(() -> {
-                JSONObject r;
-                try {
-                    try {
-                        r = webGet(url);
-                    } catch (Exception e) {
-                        Log.w("Haushalt", "Preisabfrage", e);
-                        r = new JSONObject().put("status", 0).put("body", "");
-                    }
-                    js("web", r.put("id", id));
-                } catch (Exception ignored) {
-                }
-            }).start();
         }
 
         @JavascriptInterface

@@ -35,6 +35,16 @@ export const keyOf = name => words(name).map(stem).join(' ');
 const KNOWN = new Map(); for (const [a, l] of Object.entries(CATALOG)) for (const n of l.split(',')) KNOWN.set(keyOf(n), { name: n, aisle: a });
 /** Schreibweise aus dem Katalog, sonst wie eingetippt: „tomate“ → „Tomaten“ */
 export const properName = n => KNOWN.get(keyOf(n))?.name || n;
+/** Suche auf dem Zettel: Groß- und Kleinschreibung, Umlaute und Leerzeichen sind egal. */
+export const matches = (name, q) => { const f = s => fold(s).replace(/[^a-z0-9]/g, ''), p = s => f(String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')); return f(name).includes(f(q)) || (!/[äöü]/i.test(q) && p(name).includes(p(q))); };
+/** Passendes Foto: derselbe Artikel, sonst das längste bekannte Wort am Wortende (Schokodinkelmüsli → Müsli), sonst ein kleiner Tippfehler (Champions → Champignons). */
+export function pictureKey(name, keys) {
+  const k = keyOf(noNumbers(name)), ws = k.split(' '); if (!k) return ''; if (keys.includes(k)) return k;
+  let best = ''; for (const q of keys) if (q.length > best.length && (q.includes(' ') ? ` ${k} `.includes(` ${q} `) : ws.some(w => w === q || (q.length > 2 && w.endsWith(q))))) best = q;
+  if (best) return best;
+  let d = 9; for (const q of keys) for (const w of [k, ...ws]) if (w.length > 4 && w[0] === q[0]) { const n = slips(w, q); if (n <= (w.length > 7 ? 2 : 1) && n < d) { d = n; best = q; } }
+  return best;
+}
 /** Abteilung für einen Namen: bekannter Artikel, sonst das längste bekannte Wort am Wortende (Bergkäse → Käse). */
 export function aisleOf(name) {
   const k = keyOf(name); if (KNOWN.has(k)) return KNOWN.get(k).aisle;

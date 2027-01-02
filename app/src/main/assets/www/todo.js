@@ -13,6 +13,7 @@ const prio = t => Math.min(10, Math.max(1, +t.prio || 5));
 export const cardVars = t => `--c:${color(t)[1]};--cl:${color(t)[2]};--p:${prog(t)}%`;
 
 const I = {
+  search: '<path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20 20"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', pic: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5L13 16l2.5-2.5L20 18"/><path d="M15 9h.01"/>',
   cal: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3.5V7M16 3.5V7"/>', text: '<path d="M5 7h14M5 12h14M5 17h8"/>', add: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   x: '<path d="M7 7l10 10M17 7L7 17"/>', subs: '<path d="M4 7l1.5 1.5L8 6M4 16l1.5 1.5L8 15M12 7.5h8M12 16.5h8"/>',

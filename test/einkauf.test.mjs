@@ -37,3 +37,12 @@ test('Wochenplan: Montag zuerst, nur Offenes ab heute, lange nicht Gekochtes zue
   eq(W.toBuy(l, W.weekOf('2026-12-29'), '2026-12-29').map(p => p.id), [2]);
   eq(W.byLast([{ id: 'b', name: 'B' }, { id: 'a', name: 'A' }, { id: 'c', name: 'C' }], l).map(e => e.m.id), ['c', 'a', 'b']);
 });
+
+test('Suche auf dem Zettel: Umlaute, Leerzeichen und Großschreibung sind egal', () => {
+  for (const [n, q, ok] of [['Möhren', 'mohr', true], ['Möhren', 'MÖH', true], ['Möhren', 'moehren', true], ['Brot dinkel', 'brotd', true], ['Brot', 'brö', false], ['Milch', 'butter', false]]) eq(W.matches(n, q), ok, n + ' ' + q);
+});
+
+test('Foto zum Artikel: gleicher Name, letztes Wort, Tippfehler', () => {
+  const keys = ['Müsli', 'Milch', 'Brot', 'Champignons', 'Zahnpasta', 'Rote Bete', 'Eier', 'Eis', 'Reis'].map(k);
+  for (const [n, want] of [['Milch', 'Milch'], ['Schokodinkelmüsli', 'Müsli'], ['Brot dinkel', 'Brot'], ['Champions', 'Champignons'], ['Zahnpasta, perlweiß', 'Zahnpasta'], ['rote bete 500 g', 'Rote Bete'], ['Basmatireis', 'Reis'], ['Reis', 'Reis'], ['Schrauben', '']]) eq(W.pictureKey(n, keys), want && k(want), n);
+});

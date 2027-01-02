@@ -99,6 +99,7 @@ window.onNative = (type, d) => {
   if (type === 'bank') bank.back();
   if (type === 'photo') todo.takePhotos();
   if (type === 'open') todo.openFromPhone();
+  if (type === 'chk') { updAt = 0; checkUpdate(); }
   if (type === 'notify') soft();
   if (type === 'toast') toast(d);
 };
@@ -477,3 +478,5 @@ document.addEventListener('change', ev => {
 });
 
 render(); window.appReady = true; doSync(); checkUpdate(); takeShared(); todo.takePhotos(true); todo.remindersToPhone(); todo.openFromPhone(); greetUpdate(); bank.back(); bank.run();
+// Meldungen über neue Versionen brauchen ab Android 13 eine Freigabe. Gefragt wird einmal.
+if (N?.updateNotes?.() && !N.canNotify() && !localStorage.getItem('updnotes')) { localStorage.setItem('updnotes', '1'); N.askNotify(false); }
