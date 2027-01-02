@@ -1,53 +1,63 @@
 // Einkaufszettel: gemeinsame Liste, Standardgerichte, Wochenplan und Vorschläge aus euren Einkäufen.
-// Datensätze im gemeinsamen Bestand: kauf (Zettel), ware (Gelerntes je Artikel), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
+// Datensätze im gemeinsamen Bestand: kauf (Zettel, st = Markt), ware (Gelerntes je Artikel, st = zuletzt gewählter Markt), gericht, plan (Wochenplan), weg (Reihenfolge im Markt).
 import * as W from './waren.js';
 import { icon } from './todo.js';
 
 export function createShop(x) {
   const { $, esc, S, by, put, del, today, toast, sheet, closeSheet, confirmSheet, render, dShort, uid } = x;
-  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', held = '', press = null, swallow = 0;
+  let tab = 'liste', meal = null, picked = new Map(), have = null, open = null, typing = '', fresh = null, week = 0, planDay = '', mkt = W.STORE, held = '', press = null, swallow = 0;
   const get = (id, k) => { const r = S().recs[id]; return r && !r.d && r.k === k ? r : null; };
   const items = () => by('kauf'), wares = () => by('ware'), ware = key => get(W.wareId(key), 'ware');
   const names = () => new Map([...by('kauf'), ...by('ware')].map(r => [r.key, r.name]));
   const learn = (key, name, patch) => { const w = ware(key) || { id: W.wareId(key), k: 'ware', key, name, b: [] }; return { ...w, ...(typeof patch === 'function' ? patch(w) : patch) }; };
   const aisle = (key, name) => ware(key)?.cat || W.aisleOf(name);
 
+  const stOf = o => (W.STORES[o?.st] ? o.st : W.STORE), storeName = s => W.STORES[s];
+  const storeOpts = on => Object.entries(W.STORES).map(([k, n]) => `<option value="${k}" ${k === on ? 'selected' : ''}>${n}</option>`).join('');
   // Zwischengespeicherte Preise aus Fassungen bis 1.0.27
   for (const k of ['aldi', 'gemeldet', 'gemeldetAt', 'markt']) localStorage.removeItem(k);
 
   // ---------- Zettel ----------
-  function add(name, amts = [], extra = {}) {
+  // st: von Hand gewählter Markt. Ohne Auswahl (Gerichte, Vorschläge) gilt der zuletzt gewählte, sonst Aldi.
+  function add(name, amts = [], extra = {}, st = '') {
     const key = W.keyOf(name); if (!key) return null; const id = W.itemId(key), o = get(id, 'kauf'), known = ware(key);
     if (o && !o.done) {
-      if (!amts.length && !extra.from) { toast(`${o.name} steht schon auf dem Zettel.`); fresh = id; return o; }
+      if (!amts.length && !extra.from) {
+        fresh = id; if (!st || st === W.STORE || st === stOf(o)) { toast(`${o.name} steht schon bei ${storeName(stOf(o))}.`); return o; }
+        setStore(o, st); toast(`${o.name} steht jetzt bei ${storeName(st)}.`); return get(id, 'kauf');
+      }
       const r = { ...o, amts: W.addAmts(o.amts?.length || !extra.from ? (o.amts?.length ? o.amts : [{ v: 1, u: '' }]) : [], amts), from: [...new Set([...(o.from || []), ...(extra.from || [])])] }; put(r); fresh = id; return r;
     }
-    const r = { id, k: 'kauf', key, name: known?.name || W.properName(name), amts, at: Date.now(), ...extra }; put(r); fresh = id; return r;
+    const r = { id, k: 'kauf', key, name: known?.name || W.properName(name), amts, at: Date.now(), ...extra, st: st || stOf(known) }; put(r, ...(st && st !== stOf(known) ? [learn(key, r.name, { st })] : [])); fresh = id; return r;
   }
+  function setStore(i, st) { put({ ...i, st }, learn(i.key, i.name, { st })); }
   function tick(id) {
     const i = get(id, 'kauf'); if (!i) return; const done = !i.done, day = done ? today() : i.day || today();
     put({ ...i, done: done ? Date.now() : 0, day: done ? day : '' }, learn(i.key, i.name, w => W.bought(w, day, done)));
   }
   // Abgehaktes von gestern räumt die App selbst weg.
   function tidy() { const old = items().filter(i => i.done && Date.now() - i.done > 18 * 36e5); if (old.length) finish(old); const lim = W.weekOf(today(), -26)[0], ol = plans().filter(p => p.day < lim); if (ol.length) del(...ol.map(p => p.id)); }
+  const wayOf = st => get('weg-' + st, 'weg') || get('weg-alle', 'weg');
   function finish(l) {
-    const o = get('weg-alle', 'weg'), w = W.learnWay(o, [...l].sort((a, b) => a.done - b.done).map(i => aisle(i.key, i.name)));
-    if (w && w !== o) put({ ...w, id: 'weg-alle', k: 'weg' }); del(...l.map(i => i.id));
+    const ways = {}; for (const i of [...l].sort((a, b) => a.done - b.done)) (ways[stOf(i)] = ways[stOf(i)] || []).push(aisle(i.key, i.name));
+    for (const [st, seq] of Object.entries(ways)) { const o = wayOf(st), w = W.learnWay(o, seq); if (w && w !== o) put({ ...w, id: 'weg-' + st, k: 'weg' }); }
+    del(...l.map(i => i.id));
   }
 
   function row(i) {
     const sub = [i.done && W.amtText(i.amts), ...(i.from || [])].filter(Boolean).join(', ');
     return `<div class="kr ${i.done ? 'on' : ''} ${i.id === fresh ? 'new' : ''} ${i.id === held ? 'held' : ''}" data-i="${esc(i.id)}"><button class="kc" role="checkbox" aria-checked="${!!i.done}" data-a="ktick" data-id="${esc(i.id)}" aria-label="${esc(i.name)} abhaken"><i>${icon('check')}</i></button><button class="kb" data-a="kopen" data-id="${esc(i.id)}"><span class="m"><b>${esc(i.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>${i.done || i.id === held ? '' : qtyBtn('kqty', i.id, i)}${i.id === held ? `<button class="kx" data-a="kxdel" data-id="${esc(i.id)}" aria-label="${esc(i.name)} löschen">Löschen</button>` : ''}</div>`;
   }
-  function group(l) {
-    const m = new Map(W.aisleOrder(get('weg-alle', 'weg')).map(a => [a, []])); for (const i of l) m.get(aisle(i.key, i.name)).push(i);
+  function group(l, st) {
+    const m = new Map(W.aisleOrder(wayOf(st)).map(a => [a, []])); for (const i of l) m.get(aisle(i.key, i.name)).push(i);
     return [...m].filter(e => e[1].length).map(([a, g]) => `<h3 class="kh">${W.AISLES[a][1]} ${W.AISLES[a][0]}</h3>${g.sort((p, q) => p.name.localeCompare(q.name, 'de')).map(row).join('')}`).join('');
   }
   function list() {
     const all = items(), openL = all.filter(i => !i.done), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), on = new Set(all.map(i => i.key)), nm = names();
     const sug = W.forecast(wares(), on, today()), sugH = sug.length ? `<section class="ks"><h3>Braucht ihr das wieder?</h3><div>${sug.map(s => `<button data-a="ksug" data-id="${esc(s.w.id)}">${icon('add')}<span><b>${esc(s.w.name)}</b><small>${esc(s.mit ? `${s.why} ${nm.get(s.mit) || ''}` : s.why)}</small></span></button>`).join('')}</div></section>` : '';
     if (!all.length) return `${sugH}<section class="tempty kempty"><div class="slip" aria-hidden="true"><i></i><i></i><i></i></div><h2>Der Zettel ist leer</h2><p class="soft">Tippt unten ein, was fehlt. Die Menge stellt ihr danach am Artikel ein. ${wares().length ? '' : 'Die App merkt sich, was ihr kauft, und schlägt es rechtzeitig wieder vor.'}</p></section>`;
-    return sugH + `<section class="zettel">${openL.length ? group(openL) : '<p class="soft tnone">Alles im Wagen.</p>'}${done.length ? `<h2 class="k2">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button>` : ''}</section>`;
+    const parts = Object.keys(W.STORES).map(st => [st, openL.filter(i => stOf(i) === st)]).filter(e => e[1].length);
+    return sugH + parts.map(([st, l]) => `<section class="zettel"><h2 class="ms">${storeName(st)} <small>${l.length}</small></h2>${group(l, st)}</section>`).join('') + (parts.length ? '' : '<section class="zettel"><p class="soft tnone">Alles im Wagen.</p></section>') + `${done.length ? `<section class="zettel"><h2 class="ms">Im Wagen <small>${done.length}</small></h2>${done.map(row).join('')}<button class="btn" data-a="kfin">Einkauf abschließen</button></section>` : ''}`;
   }
 
   // ---------- Gerichte ----------
@@ -107,18 +117,20 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   // ---------- Artikel ----------
   function itemSheet(id) {
     const i = get(id, 'kauf'); if (!i) return; open = { id };
-    sheet(i.name, `<div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div>
+    sheet(i.name, `<div class="kq"><label class="f">Menge<input id="k-amt" autocomplete="off" enterkeyhint="done" value="${esc(W.amtText(i.amts))}" placeholder="z. B. 2 oder 500 g"></label><label class="f">Abteilung<select id="k-cat">${Object.entries(W.AISLES).map(([k, [n, e]]) => `<option value="${k}" ${k === aisle(i.key, i.name) ? 'selected' : ''}>${e} ${n}</option>`).join('')}</select></label></div><label class="f">Markt<select id="k-st">${storeOpts(stOf(i))}</select></label>
 <button class="btn" data-a="kitemok">Fertig</button><button class="btn bad" data-a="kdel" data-id="${esc(id)}">Vom Zettel nehmen</button>`, { close: () => { readItem(); open = null; } });
   }
   function readItem() {
     if (!open || !$('#k-amt')) return; const i = get(open.id, 'kauf'); if (!i) return; const ups = [];
-    const a = W.parseAmount($('#k-amt').value); if (W.amtText(a) !== W.amtText(i.amts) && (a.length || !$('#k-amt').value.trim())) ups.push({ ...i, amts: a });
-    const c = $('#k-cat').value; if (c !== aisle(i.key, i.name)) ups.push(learn(i.key, i.name, { cat: c }));
+    const a = W.parseAmount($('#k-amt').value), st = $('#k-st').value, c = $('#k-cat').value, n = { ...i }, w = {};
+    if (W.amtText(a) !== W.amtText(i.amts) && (a.length || !$('#k-amt').value.trim())) n.amts = a;
+    if (st !== stOf(i)) n.st = w.st = st; if (c !== aisle(i.key, i.name)) w.cat = c;
+    if (n.amts !== i.amts || w.st) ups.push(n); if (Object.keys(w).length) ups.push(learn(i.key, i.name, w));
     if (ups.length) put(...ups);
   }
 
   // ---------- Eingabe mit Vorschlägen ----------
-  const composer = () => `<form id="kform" class="comp" style="--c:#6dbbff"><div id="k-sug"></div><div class="line"><input id="k-new" autocomplete="off" autocorrect="off" enterkeyhint="done" maxlength="120" placeholder="${meal ? 'Welche Zutat?' : 'Was braucht ihr?'}" aria-label="${meal ? 'Zutat' : 'Was braucht ihr?'}" value="${esc(typing)}"><button aria-label="Eintragen">${icon('add')}</button></div></form>`;
+  const composer = () => `<form id="kform" class="comp" style="--c:#6dbbff"><div id="k-sug"></div><div class="line"><input id="k-new" autocomplete="off" autocorrect="off" enterkeyhint="done" maxlength="120" placeholder="${meal ? 'Welche Zutat?' : 'Artikel'}" aria-label="${meal ? 'Zutat' : 'Artikel'}" value="${esc(typing)}">${meal ? '' : `<select id="k-mkt" aria-label="Markt">${storeOpts(mkt)}</select>`}<button aria-label="Eintragen">${icon('add')}</button></div></form>`;
   // Eine Suche für Zettel und Gerichte: genau ein allgemeiner Vorschlag, ohne Marken.
   function suggest() {
     const box = $('#k-sug'); if (!box) return; const n = W.suggestOne(typing, wares());
@@ -129,7 +141,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   function enter(name) {
     const n = nameOf((name || W.cleanName(typing)).trim()), k = W.keyOf(n); if (!k) return;
     if (meal) { const m = get(meal, 'gericht'), z = m.z || []; if (z.some(q => W.keyOf(q.name) === k)) toast(`${n} ist schon im Gericht.`); else saveMeal({ z: [...z, { name: n, amts: [] }] }); }
-    else add(n);
+    else { add(n, [], {}, mkt); mkt = W.STORE; }
     typing = ''; $('#nav').innerHTML = composer(); draw(); $('#k-new').focus({ preventScroll: true }); if (!meal) { $(`[data-i="${fresh}"]`)?.scrollIntoView({ block: 'nearest' }); } else { const v = $('#view'), e = [...v.querySelectorAll('.kz')].pop(); e?.scrollIntoView({ block: 'nearest' }); }
   }
   function saveMeal(patch) { const m = get(meal, 'gericht'); if (m) put({ ...m, ...patch }); }
@@ -147,7 +159,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   const top = () => { $('#view').scrollTop = 0; };
 
   const actions = {
-    kauf: () => { x.show(); tab = 'liste'; meal = null; tidy(); render(); top(); },
+    kauf: () => { x.show(); tab = 'liste'; mkt = W.STORE; meal = null; tidy(); render(); top(); },
     ktab: e => { tab = e.v; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
     ktick: e => { tick(e.id); render(); }, kopen: e => itemSheet(e.id),
     kqty: e => { const i = get(e.id, 'kauf'); if (i) qtySheet(i, saveItem(i.id)); }, kzqty: e => { flush(); const z = get(meal, 'gericht')?.z[e.id]; if (z) qtySheet(z, saveZ(meal, W.keyOf(z.name))); },
@@ -158,7 +170,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     ksug: e => { const w = get(e.id, 'ware'); if (w) { add(w.name); render(); } }, ktake: e => enter(e.v),
     kitemok: closeSheet, kdel: e => { open = null; del(e.id); closeSheet(); toast('Vom Zettel genommen.'); },
     kfin: () => sheet('Einkauf abschließen', `<p>Das Abgehakte verschwindet vom Zettel. Was offen ist, bleibt stehen.</p><label class="f">Bezahlt in Euro (freiwillig)<input id="k-sum" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft s">Mit Betrag trägt die App den Einkauf bei „Haushalt“ ein. Bezahlt ihr mit Karte und lest das Konto ein, lasst das Feld leer.</p><button class="btn" data-a="kfinok">Fertig</button>`),
-    kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done); if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: 'Einkauf', cat: 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
+    kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), st = [...new Set(l.map(stOf))]; if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: st.length === 1 ? storeName(st[0]) : 'Einkauf', cat: st.join() === 'rossmann' ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
     kmpick: e => { picked.has(e.id) ? picked.delete(e.id) : picked.set(e.id, get(e.id, 'gericht')?.p || 2); render(); }, kmp: e => { picked.set(e.id, Math.max(1, picked.get(e.id) + +e.v)); render(); },
     kmnew: () => { const id = uid('g'); put({ id, k: 'gericht', name: 'Neues Gericht', p: 2, z: [] }); tab = 'gerichte'; meal = id; $('#nav').innerHTML = ''; render(); top(); $('#k-mname').focus(); $('#k-mname').select(); },
     kmedit: e => { meal = e.id; $('#nav').innerHTML = ''; render(); top(); }, kback: () => { flush(); meal = null; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
@@ -174,7 +186,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
   };
 
   document.addEventListener('input', ev => { if (ev.target.id === 'k-new') { typing = ev.target.value; suggest(); } });
-  document.addEventListener('change', ev => { if (ev.target.id === 'k-mname') flush(); });
+  document.addEventListener('change', ev => { if (ev.target.id === 'k-mname') flush(); if (ev.target.id === 'k-mkt') { mkt = ev.target.value; $('#k-new').focus({ preventScroll: true }); } });
   document.addEventListener('submit', ev => { if (ev.target.id === 'kform') { ev.preventDefault(); enter(); } if (ev.target.id === 'kpform') { ev.preventDefault(); const n = $('#k-free').value.trim(); if (n) plan(n); } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'k-mname') ev.target.blur(); if (ev.key === 'Enter' && ev.target.id === 'k-qty') actions.kqok(); });
   // Gedrückt halten blendet „Löschen“ ein, ein Tipp daneben blendet es wieder aus.

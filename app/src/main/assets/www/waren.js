@@ -1,6 +1,8 @@
 // Einkaufszettel, reine Logik ohne Oberfläche: Eingaben verstehen, aus Einkäufen lernen, Gerichte und Wochenplan zusammenrechnen.
 import { hash } from './core.js';
 
+// Märkte in der Reihenfolge auf dem Zettel. Beim Anlegen ist Aldi voreingestellt.
+export const STORES = { aldi: 'Aldi', rossmann: 'Rossmann', netto: 'Netto', edeka: 'Edeka' }, STORE = 'aldi';
 // Abteilungen in der Reihenfolge, in der man meist durch den Markt geht.
 export const AISLES = {
   obst: ['Obst und Gemüse', '🥦'], brot: ['Brot und Backwaren', '🥖'], fleisch: ['Fleisch, Wurst, Fisch', '🥩'], kuehl: ['Milch, Käse, Eier', '🧀'],
