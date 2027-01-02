@@ -67,7 +67,7 @@ function near(t, w) {
   if (dot && t.length >= 5 && w.includes(t)) return .8; // „Hackfl.“ für „Rinderhackfleisch“
   if (w.length >= 4 && (a.endsWith(b) && b.length > 3 || t.endsWith(w))) return OTHER[b]?.test(a) ? 0 : .88; // Sorte davon: „Naturjoghurt“
   if (a.length >= 5 && b.endsWith(a)) return .74; // allgemeiner als gesucht: „Milch“ für „Vollmilch“
-  if (a[0] === b[0] && Math.min(a.length, b.length) >= 5 && Math.abs(a.length - b.length) <= 2) { const d = slips(a, b) + Math.max(0, b.length - a.length - 2); if (d <= (b.length >= 8 ? 2 : 1)) return .84 - d * .04; }
+  if (a[0] === b[0] && Math.min(a.length, b.length) >= 5 && Math.abs(a.length - b.length) <= 2) { const d = slips(a, b) + Math.max(0, b.length - a.length - 2); if (d <= (b.length >= 10 ? 2 : 1)) return .84 - d * .04; }
   return 0;
 }
 /** Passt ein Posten zu einem Artikel { key, name, q: gelernte Namen }? */

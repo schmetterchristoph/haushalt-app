@@ -74,8 +74,10 @@ export function createShop(x) {
   function bonRead() { reading = true; sheet('Quittung scannen', '<p role="status">Die Quittung wird gelesen …</p>', { close: () => { reading = false; } }); }
   function bonText(d) {
     if (!reading) return; reading = false; const r = B.parse(B.toRows(d?.l || [])); if (!r.l.length) return bonStart('Auf dem Foto waren keine Preise zu erkennen. Versucht es noch einmal mit mehr Licht und etwas näher dran.');
-    bon = { ...r, l: B.assign(r.l, bonArts(), W.known()), was: new Map() }; bonSave(); bonSheet();
+    const no = bonNo(), l = B.assign(r.l, bonArts(), W.known()).map(e => (no.includes(e.k) ? { ...e, key: '', art: '' } : e)); bon = { ...r, l, was: new Map() }; bonSave(); bonSheet();
   }
+  // Posten, die zu „Keiner davon“ korrigiert wurden
+  const bonNo = () => JSON.parse(localStorage.getItem('bonnein') || '[]');
   const bonRow = (e, n) => `<button class="hv" data-a="kbonrow" data-v="${n}"><span><b>${esc(e.art || e.name)}</b>${e.art || e.n > 1 ? `<small>${esc([e.art && e.name, e.n > 1 && `${e.n} Stück`, e.key && e.weak && 'vermutlich'].filter(Boolean).join(', '))}</small>` : ''}</span><em>${eur(e.c)}</em></button>`;
   function bonSheet() {
     const l = bon.l.map((e, n) => [e, n]), yes = l.filter(([e]) => e.key), no = l.filter(([e]) => !e.key);
@@ -272,7 +274,7 @@ ${days.map(d => { const t = l.filter(p => p.day === d).sort((a, b) => a.at - b.a
     kfin: () => sheet('Einkauf abschließen', `<p>Das Abgehakte verschwindet vom Zettel. Was offen ist, bleibt stehen.</p><label class="f">Bezahlt in Euro (freiwillig)<input id="k-sum" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00"></label><p class="soft s">Mit Betrag trägt die App den Einkauf bei „Haushalt“ ein. Bezahlt ihr mit Karte und lest das Konto ein, lasst das Feld leer.</p><button class="btn" data-a="kfinok">Fertig</button>`),
     kfinok: () => { const v = Math.round(parseFloat($('#k-sum').value.replace(/[^\d,.]/g, '').replace(',', '.')) * 100), l = items().filter(i => i.done), st = [...new Set(l.map(stOf))]; if (v > 0) put({ id: uid('e'), k: 'exp', dir: 'out', name: st.length === 1 ? storeName(st[0]) : 'Einkauf', cat: st.join() === 'rossmann' ? 'drogerie' : 'lebensmittel', amount: v, date: today() }); finish(l); closeSheet(); toast(v > 0 ? 'Eingetragen und aufgeräumt.' : 'Aufgeräumt.'); },
     kbon: () => bonStart(), kbonpic: e => (e.v === 'cam' ? N.capture('bon') : N.pick('bon')), kbonrow: e => bonRowSheet(+e.v), kbonok: () => { bon = null; closeSheet(); },
-    kbonset: e => { const o = bon.l[+e.id]; if (o.key !== e.v) { Object.assign(o, { key: e.v, art: bonArts().find(a => a.key === e.v)?.name || '', man: true, weak: false }); bon.rest = !e.v; bonSave(); } bonSheet(); },
+    kbonset: e => { const o = bon.l[+e.id]; if (o.key !== e.v) { Object.assign(o, { key: e.v, art: bonArts().find(a => a.key === e.v)?.name || '', man: true, weak: false }); bon.rest = !e.v; localStorage.setItem('bonnein', JSON.stringify([...bonNo().filter(k => k !== o.k), ...(e.v ? [] : [o.k])].slice(-100))); bonSave(); } bonSheet(); },
     kmpick: e => { picked.has(e.id) ? picked.delete(e.id) : picked.set(e.id, get(e.id, 'gericht')?.p || 2); render(); }, kmp: e => { picked.set(e.id, Math.max(1, picked.get(e.id) + +e.v)); render(); },
     kmnew: () => { const id = uid('g'); put({ id, k: 'gericht', name: 'Neues Gericht', p: 2, z: [] }); tab = 'gerichte'; meal = id; $('#nav').innerHTML = ''; render(); top(); $('#k-mname').focus(); $('#k-mname').select(); },
     kmedit: e => { meal = e.id; $('#nav').innerHTML = ''; render(); top(); }, kback: () => { flush(); meal = null; typing = ''; $('#nav').innerHTML = ''; render(); top(); },
